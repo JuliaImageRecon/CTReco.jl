@@ -7,7 +7,7 @@
     CircularScan
 
 The circular scan of a geometry as [`FDK`](@ref) sees it, the input of
-[`redundancy_weights`](@ref CTReco.redundancy_weights). Fields (lengths in the unit of the
+[`redundancy_weights`](@ref redundancy_weights). Fields (lengths in the unit of the
 geometry, angles in radians):
 
 * `axis`: unit vector along the rotation axis (the direction of the detector columns)

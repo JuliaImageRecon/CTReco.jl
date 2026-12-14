@@ -7,12 +7,16 @@ The plans of CTReco, TOML files, give them names: `reconstruct("fdk", data; imag
 | Plan | Algorithm | Steps |
 |:-----|:----------|:------|
 | `"fdk"`, `"fbp"` | [`AnalyticReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`FDKParameters`](@ref) |
+| `"iterative"`, `"sirt"`, `"sart"`, `"ossart"` | [`IterativeReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`ProjectorParameters`](@ref), [`LeastSquaresParameters`](@ref) with [`RegularizationParameters`](@ref) |
 
 `"fdk"` and `"fbp"` are the same plan, under the names of the method for cone beams and for parallel
-beams. Keywords set the parameters of all steps by name.
+beams. `"iterative"` holds the steps with their defaults; `"sirt"`, `"sart"` and `"ossart"` choose
+OSSART with one subset, a subset per view and 10 subsets. Keywords set the parameters of all steps by
+name.
 
 ```@autodocs
 Modules = [CTReco]
-Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/analytic.jl"]
+Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/analytic.jl",
+         "algorithms/iterative.jl"]
 Private = false
 ```

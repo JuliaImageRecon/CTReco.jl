@@ -41,7 +41,7 @@ with the source on a circle about the rotation axis), and filtered back projecti
 `ParallelBeam`: the data are weighted, the detector rows filtered with the ramp filter and the
 result back projected with the `VoxelDrivenProjector` of CTOperators. The plan holds the filter,
 the FFT plans and the buffers; `plan * y` and `mul!(x, plan, y)` reconstruct the image from the line
-integrals `y` (of the data size of `geometry`). [`CTReco.fdk`](@ref)`(image, geometry, y)` does it
+integrals `y` (of the data size of `geometry`). [`CTReco.fdk`](@ref fdk)`(image, geometry, y)` does it
 in one call.
 
 The geometry must be a circular scan: the rotation axis runs along the detector columns (`v`) in all

@@ -32,6 +32,6 @@ end
   g = parallel_beam(; angles=range(0, pi, 31)[1:30], nu=24, nv=1, du=1.0)
   image = GridGeometry((16, 16); center=(0, 0))
   y = rand(datasize(g)...)
-  x = reconstruct("fdk", OwnData(y, g); image, elementtype=Float64)
+  x = reconstruct("fdk", OwnData(y, g); image)
   @test parent(x) == FDK(image, g; eltype=Float64) * y
 end

@@ -13,11 +13,14 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RegularizedLeastSquares = "1e9c538a-f78c-5de5-8ffb-0b6dbe892d23"
 Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
 Tomograms = "a558cd07-c343-4fc3-8cfc-66b31d775242"
+Tomograph = "b54b7fca-52f0-4877-80a2-d07011eef603"
 
 [sources]
 CTOperators = {path = "../../CTOperators"}
 CTReco = {path = ".."}
+RegularizedLeastSquares = {path = "../../RegularizedLeastSquares"}
 Tomograms = {path = "../../Tomograms.jl"}
+Tomograph = {path = "../../Tomograph.jl"}
 
 [compat]
 CairoMakie = "0.15"

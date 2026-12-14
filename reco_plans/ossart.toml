@@ -1,0 +1,33 @@
+_module = "CTReco"
+_type = "RecoPlan{IterativeReconstruction}"
+
+[parameter]
+_module = "CTReco"
+_type = "RecoPlan{IterativeParameters}"
+
+[parameter.preprocessing]
+_module = "CTReco"
+_type = "RecoPlan{LineIntegralParameters}"
+
+[parameter.projection]
+_module = "CTReco"
+_type = "RecoPlan{ProjectorParameters}"
+
+[parameter.projection.subsets]
+_unionmodule = "Core"
+_uniontype = "Int64"
+_value = 10
+
+[parameter.solverParams]
+_module = "CTReco"
+_type = "RecoPlan{LeastSquaresParameters}"
+iterations = 10
+
+[parameter.solverParams.regParams]
+_module = "CTReco"
+_type = "RecoPlan{RegularizationParameters}"
+
+[parameter.solverParams.solver]
+_module = "Tomograph"
+_type = "Type"
+_value = "OSSARTSpec"

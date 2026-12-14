@@ -42,6 +42,7 @@ makedocs(;
       "Data" => "reference/data.md",
       "Reconstruction Plans" => "reference/plans.md",
       "FDK" => "reference/fdk.md",
+      "Iterative Problem" => "reference/iterative.md",
     ],
   ],
 )

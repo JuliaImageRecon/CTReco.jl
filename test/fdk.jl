@@ -2,7 +2,7 @@
 # phantoms from their exact line integrals (ImagePhantoms.jl) and the comparison with Sinograms.jl.
 
 @testitem "FDK: ramp filter" tags = [:fdk] begin
-  using CTReco: filter_response, ramp_tap, padded_length
+  using CTReco.Analytic: filter_response, ramp_tap, padded_length
   nu, du = 64, 0.7
   npad = padded_length(nu)
   @test npad >= 2 * nu - 1
@@ -128,14 +128,14 @@ end
   y = rand(datasize(g)...)
   full = FDK(image, g; eltype=Float64) * y
   @test isapprox(FDK(image, g; eltype=Float64, redundancy=Scaled(4.0)) * y, full)
-  @test FDK(image, g; eltype=Float64).redundancy isa CTReco.UniformRedundancy
+  @test FDK(image, g; eltype=Float64).redundancy isa CTReco.Analytic.UniformRedundancy
 end
 
 # Parker weights: the two measurements of every line add up to 1 (Wesarg et al. 2002, Eq. 11, the
 # exact condition: no tolerance beyond rounding), the fan angle of a cell, the view weights (the angle
 # steps, the ends half), and scans that are too short or longer than a turn.
 @testitem "FDK: Parker weights" tags = [:fdk] begin
-  using CTReco: parker_weight, redundancy_weights, circular_scan, fan_angle
+  using CTReco.Analytic: parker_weight, redundancy_weights, circular_scan, fan_angle
   delta = 0.4
   function line_total(beta, gamma)
     total = parker_weight(beta, gamma, delta)

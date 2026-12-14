@@ -15,13 +15,13 @@ A redundancy weighting checks whether it can reconstruct a scan, and gives two k
 a weight per data element (cell and view), applied before the ramp filter, and a weight per view,
 applied in the back projection with the angle step. Interface:
 
-* [`redundancy_weights`](@ref CTReco.redundancy_weights)`(r, scan, geometry) -> (weight,
+* [`redundancy_weights`](@ref redundancy_weights)`(r, scan, geometry) -> (weight,
   views)`, on the host: `weight` is the object that the kernel passes to
-  [`redundancy_weight`](@ref CTReco.redundancy_weight) (`isbits`, or with arrays and an
+  [`redundancy_weight`](@ref redundancy_weight) (`isbits`, or with arrays and an
   `Adapt.adapt_structure` method; it is moved to the device with `adapt(storage, weight)`), and
   `views` a vector with the weight of each view. Throws an `ArgumentError` for scans it cannot
   handle.
-* [`redundancy_weight`](@ref CTReco.redundancy_weight)`(weight, geometry, iu, iv, k)`: the
+* [`redundancy_weight`](@ref redundancy_weight)`(weight, geometry, iu, iv, k)`: the
   weight of cell `(iu, iv)` in view `k`; called in kernels.
 
 FDK back projects view `k` (the data times the cosine weight and `weight`, filtered with the ramp)
@@ -46,8 +46,7 @@ function redundancy_weights end
     redundancy_weight(weight, geometry, iu, iv, k)
 
 The weight of cell `(iu, iv)` in view `k` before the ramp filter, in the element type of
-`geometry`; `weight` is the first result of [`redundancy_weights`](@ref
-CTReco.redundancy_weights). Called in kernels.
+`geometry`; `weight` is the first result of [`redundancy_weights`](@ref). Called in kernels.
 """
 function redundancy_weight end
 

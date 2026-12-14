@@ -1,0 +1,22 @@
+_module = "CTReco"
+_type = "RecoPlan{IterativeReconstruction}"
+
+[parameter]
+_module = "CTReco"
+_type = "RecoPlan{IterativeParameters}"
+
+[parameter.preprocessing]
+_module = "CTReco"
+_type = "RecoPlan{LineIntegralParameters}"
+
+[parameter.projection]
+_module = "CTReco"
+_type = "RecoPlan{ProjectorParameters}"
+
+[parameter.solverParams]
+_module = "CTReco"
+_type = "RecoPlan{LeastSquaresParameters}"
+
+[parameter.solverParams.regParams]
+_module = "CTReco"
+_type = "RecoPlan{RegularizationParameters}"

@@ -6,6 +6,11 @@ Reconstruction of computed tomography (CT) data, on the projectors of
 [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
 The input is measured data that implements [`AbstractCTData`](@ref) (module `CTReco.CTData`), the
 output a `Tomogram` of [Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl).
+
+Code layout: `CTData/` (module `CTData`, the input), `core/` (the methods as modules of their own,
+without AbstractImageReconstruction: `Analytic` with FDK, `Iterative` with the least-squares problem
+for [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl)) and `algorithms/` (the
+reconstruction steps and plans that wrap them).
 """
 module CTReco
 
@@ -13,30 +18,36 @@ using Reexport
 @reexport using AbstractImageReconstruction
 @reexport using CTOperators
 @reexport using Tomograms
+@reexport using Tomograph
 
-using LinearAlgebra
-using StaticArrays
 using Adapt
 using KernelAbstractions
 using RelocatableFolders
 using Compat: @compat
-using CTOperators: AbstractVoxelScale, VoxelGrid, cell_ray, device_geometry, one_layer, storage_array
-import FFTL
+using AbstractImageReconstruction.StructUtils
+using RegularizedLeastSquares: RegularizedLeastSquares, AbstractRegularizationNormalization, NoNormalization
+using Tomograph: solverspec
 const KA = KernelAbstractions
 
 include("CTData/CTData.jl")
 @reexport using .CTData
+include("core/core.jl")
+@reexport using .Analytic
+@reexport using .Iterative
+using .Analytic: CircularScan, redundancy_weights, redundancy_weight, fdk, circular_scan
 
-export FDK, AbstractRedundancy, FullScan, ParkerWeights, ArrayRedundancy
 export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, CTRecoStyle
-export AbstractPreprocessingParameters, LineIntegralParameters
+export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFieldParameters, DarkField,
+       ConstantDarkField, NoDarkField, AbstractFlatFieldParameters, FlatField, ConstantFlatField,
+       AbstractDriftParameters, NoDriftCorrection, ReferenceCells
 export AbstractAnalyticParameters, AnalyticParameters, AnalyticReconstruction, FDKParameters
+export ProjectorParameters, RegularizationParameters, LeastSquaresParameters, IterativeParameters,
+       IterativeReconstruction
 export ctreco_plan, add_plan_path, plan_paths, plan_list, add_plan_module, plan_modules
 
 # not exported, but part of the interface: for redundancy weightings of other packages
 @compat public CircularScan, redundancy_weights, redundancy_weight, fdk
 
-include("fdk/fdk.jl")
 include("algorithms/algorithms.jl")
 
 end

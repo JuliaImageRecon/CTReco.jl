@@ -3,7 +3,7 @@
 
 const DEFAULT_PLAN_PATH = @path joinpath(@__DIR__, "..", "..", "reco_plans")
 const PLAN_PATHS = AbstractString[DEFAULT_PLAN_PATH]
-const PLAN_MODULES = Module[AbstractImageReconstruction, CTOperators, CTData, CTReco]
+const PLAN_MODULES = Module[AbstractImageReconstruction, CTOperators, CTData, CTReco, Tomograph, RegularizedLeastSquares]
 
 """
     add_plan_path(path)
@@ -94,3 +94,11 @@ x = reconstruct("fdk", data; image)
 """
 AbstractImageReconstruction.reconstruct(name::AbstractString, data::AbstractCTData; modules=PLAN_MODULES, kwargs...) =
   reconstruct(build(ctreco_plan(name; modules, kwargs...)), data)
+
+# The values of plan files in CTRecoStyle are read as in RecoPlanStyle: AbstractImageReconstruction's
+# CustomPlanStyle delegates only writing to it. The values the plans of CTReco hold are types (the
+# solver) and symbols.
+StructUtils.lift(::CTRecoStyle, ::Type{Symbol}, source::AbstractString) =
+  StructUtils.lift(RecoPlanStyle(), Symbol, source)
+StructUtils.lift(::CTRecoStyle, T::Type{<:Type}, source::Dict) = StructUtils.lift(RecoPlanStyle(), T, source)
+StructUtils.lift(::CTRecoStyle, ::Type{Nothing}, source::Dict) = StructUtils.lift(RecoPlanStyle(), Nothing, source)
