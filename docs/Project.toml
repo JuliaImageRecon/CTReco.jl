@@ -23,6 +23,7 @@ Tomograms = {path = "../../Tomograms.jl"}
 Tomograph = {path = "../../Tomograph.jl"}
 
 [compat]
+Adapt = "4.8.1"
 CairoMakie = "0.15"
 Documenter = "1"
 ImagePhantoms = "0.8"
