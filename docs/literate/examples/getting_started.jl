@@ -1,0 +1,68 @@
+# # Getting Started
+#
+# This page reconstructs the 3D Shepp-Logan phantom from a simulated circular cone-beam scan: the
+# scan and its data, the data as input of CTReco, and the reconstruction with the plan `"fdk"`.
+
+using CTReco, ImagePhantoms, CairoMakie
+using Tomograms: axiscoords
+using ImagePhantoms: ellipsoid_parameters
+
+# ## The scan
+#
+# The geometry of a scan says where the source and the detector are in each view. A circular scan
+# with a flat detector: 180 views over one turn, the source 200 mm from the rotation axis, the
+# detector 400 mm from the source, 112 × 64 cells of 2 mm (lengths in mm). `circular_cone_beam`
+# comes from CTOperators.jl, which CTReco exports:
+
+geometry = circular_cone_beam(; angles=range(0, 2pi, 181)[1:180], dso=200, dsd=400, nu=112, nv=64, du=2.0)
+
+# ## The data
+#
+# The phantom on a grid of 64 × 64 × 48 voxels of 1 mm, and its line integrals: the forward
+# projection with Joseph's method, one value per detector cell and view.
+
+image = GridGeometry((64, 64, 48); center=(0, 0, 0))
+ellipsoids = ellipsoid(ellipsoid_parameters(; fovs=(64, 64, 48)))
+x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), axiscoords(image, 3), ellipsoids, 2))
+y = JosephProjector(image, geometry) * x_true
+size(y)
+
+# A reconstruction takes measured data, never bare arrays: here a [`CTScan`](@ref), the values with
+# the geometry of their scan and what they are, line integrals. Data from a file would implement the
+# interface [`AbstractCTData`](@ref) instead.
+
+data = CTScan(y, geometry)
+
+# ## The reconstruction
+#
+# The plan `"fdk"` reconstructs with [`FDK`](@ref). The image grid is a parameter of the
+# reconstruction, as are the window of the filter and the device; the result is a `Tomogram` on
+# the grid:
+
+x = reconstruct("fdk", data; image)
+typeof(x)
+
+# The axial slice through the middle and the sagittal slice through the axis, with a gray scale
+# from 0.95 to 1.05 for the small contrasts inside the skull:
+
+fig = Figure(size=(800, 560)) #hide
+for (i, (name, img)) in enumerate((("phantom", x_true), ("FDK", parent(x)))) #hide
+  for (j, s) in enumerate((img[:, :, 25], img[33, :, :])) #hide
+    ax = Axis(fig[j, i]; aspect=DataAspect(), title=j == 1 ? name : "", xticksvisible=false, yticksvisible=false, #hide
+              xticklabelsvisible=false, yticklabelsvisible=false) #hide
+    heatmap!(ax, s; colormap=:grays, colorrange=(0.95, 1.05)) #hide
+  end #hide
+end #hide
+save("getting_started.png", fig) #hide
+nothing #hide
+# ![Axial and sagittal slices of the phantom and the FDK reconstruction](getting_started.png)
+
+# The parameters are those of [`FDKParameters`](@ref), for example the window of the filter:
+
+x_ramp = reconstruct("fdk", data; image, window=:ramp);
+
+# ## Next Steps
+#
+# - [Reconstruct with FDK](@ref) compares the windows, reconstructs short scans and starts an
+#   iterative method from the FDK image.
+# - [Filtered Back Projection](@ref) explains why filtering and back projecting recovers the image.

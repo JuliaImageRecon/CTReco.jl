@@ -1,0 +1,26 @@
+[deps]
+Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
+CTOperators = "99c336b8-d208-42d5-a173-9011a20607ec"
+CTReco = "d94f74ea-80c2-4f73-9daf-a600daa04581"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+ImagePhantoms = "71a99df6-f52c-4da1-bd2a-69d6f37f3252"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+LinearOperatorCollection = "a4a2c56f-fead-462a-a3ab-85921a5f2575"
+LinearOperators = "5c8ed15e-5a4c-59e4-a42b-c7e8811fb125"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+RegularizedLeastSquares = "1e9c538a-f78c-5de5-8ffb-0b6dbe892d23"
+Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
+Tomograms = "a558cd07-c343-4fc3-8cfc-66b31d775242"
+
+[sources]
+CTOperators = {path = "../../CTOperators"}
+CTReco = {path = ".."}
+Tomograms = {path = "../../Tomograms.jl"}
+
+[compat]
+CairoMakie = "0.15"
+Documenter = "1"
+ImagePhantoms = "0.8"
+Literate = "2"

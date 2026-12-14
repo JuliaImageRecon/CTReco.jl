@@ -1,0 +1,6 @@
+_module = "CTReco"
+_type = "RecoPlan{AnalyticReconstruction}"
+
+[parameter]
+_module = "CTReco"
+_type = "RecoPlan{FDKParameters}"
