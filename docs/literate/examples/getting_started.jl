@@ -57,9 +57,21 @@ save("getting_started.png", fig) #hide
 nothing #hide
 # ![Axial and sagittal slices of the phantom and the FDK reconstruction](getting_started.png)
 
-# The parameters are those of [`FDKParameters`](@ref), for example the window of the filter:
+# The parameters are those of its steps, [`LineIntegralParameters`](@ref) and
+# [`FDKParameters`](@ref), for example the window of the filter:
 
 x_ramp = reconstruct("fdk", data; image, window=:ramp);
+
+# Measured intensities are converted into line integrals first. The values of the phantom are
+# relative; as attenuation coefficients, 0.02 per mm (about that of water) times these values, a
+# beam of 10^4 photons per cell without the object gives the intensities below, with the flat field
+# as the intensities without the object. The reconstruction is 0.02 times the one above, up to
+# rounding:
+
+intensities = 1.0f4 .* exp.(-0.02f0 .* y)
+flat = fill(1.0f4, 112, 64)
+x_intensities = reconstruct("fdk", CTScan(intensities, geometry; kind=Intensities(), flatfield=flat); image)
+maximum(abs, parent(x_intensities) ./ 0.02f0 .- parent(x))
 
 # ## Next Steps
 #

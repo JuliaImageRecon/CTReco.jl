@@ -25,4 +25,5 @@ AbstractImageReconstruction.jl, keyword `field_style`).
 struct CTRecoStyle <: CustomPlanStyle end
 
 include("plans.jl")
+include("preprocessing.jl")
 include("analytic.jl")

@@ -29,16 +29,13 @@ include("CTData/CTData.jl")
 
 export FDK, AbstractRedundancy, FullScan, ParkerWeights, ArrayRedundancy
 export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, CTRecoStyle
-export AbstractAnalyticParameters, AnalyticReconstruction, FDKParameters
+export AbstractPreprocessingParameters, LineIntegralParameters
+export AbstractAnalyticParameters, AnalyticParameters, AnalyticReconstruction, FDKParameters
 export ctreco_plan, add_plan_path, plan_paths, plan_list, add_plan_module, plan_modules
 
 # not exported, but part of the interface: for redundancy weightings of other packages
 @compat public CircularScan, redundancy_weights, redundancy_weight, fdk
 
-include("fdk/utils.jl")
-include("fdk/scan.jl")
-include("fdk/filter.jl")
-include("fdk/redundancy.jl")
 include("fdk/fdk.jl")
 include("algorithms/algorithms.jl")
 

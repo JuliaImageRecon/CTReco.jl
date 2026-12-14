@@ -6,6 +6,6 @@ redundancy weighting: how lines measured more than once are weighted.
 
 ```@autodocs
 Modules = [CTReco]
-Pages = ["fdk/fdk.jl", "fdk/redundancy.jl", "fdk/scan.jl"]
+Pages = ["fdk/plan.jl", "fdk/redundancy.jl", "fdk/scan.jl"]
 Private = false
 ```

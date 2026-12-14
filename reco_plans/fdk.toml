@@ -3,4 +3,12 @@ _type = "RecoPlan{AnalyticReconstruction}"
 
 [parameter]
 _module = "CTReco"
+_type = "RecoPlan{AnalyticParameters}"
+
+[parameter.preprocessing]
+_module = "CTReco"
+_type = "RecoPlan{LineIntegralParameters}"
+
+[parameter.reconstruction]
+_module = "CTReco"
 _type = "RecoPlan{FDKParameters}"
