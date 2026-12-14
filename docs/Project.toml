@@ -26,4 +26,5 @@ Tomograph = {path = "../../Tomograph.jl"}
 CairoMakie = "0.15"
 Documenter = "1"
 ImagePhantoms = "0.8"
+LinearAlgebra = "<0.0.1, 1"
 Literate = "2"
