@@ -19,8 +19,8 @@ end
     @test x isa Tomogram && geometry(x) == image && parent(x) isa Array{Float32}
     @test relerror(x) < fbp / 2
   end
-  @test build(ctreco_plan("sart"; image)).parameter.projection.subsets === :views
-  @test build(ctreco_plan("ossart"; image)).parameter.solverParams.solver === OSSARTSpec
+  @test build(CTRecoPlan("sart"; image)).parameter.projection.subsets === :views
+  @test build(CTRecoPlan("ossart"; image)).parameter.solverParams.solver === OSSARTSpec
   # parameters by name: the projector, the subsets, the solver, its options and the penalties
   @test relerror(reconstruct("ossart", data; image, subsets=6, iterations=20, projector=SiddonProjector)) < 0.1
   x = reconstruct("iterative", data; image, solver=FISTASpec, iterations=100, penalties=[TV(1e-3)],
@@ -32,32 +32,49 @@ end
 end
 
 @testitem "Iterative: problem" tags = [:iterative] setup = [Blocks] begin
+  A = JosephProjector(image, g)
+  problem = CTProblem(A, y)
+  @test problem isa TomographicProblem && size(problem.xdomain) == size(image)
+  @test problem.data.A === A && problem.data.AHA !== nothing && problem.data.b == vec(y)
   # the data in the order of the rows of the operator, for any subsets
   for subsets in (1, 4, 7, :views)
-    problem = ctproblem(image, g, y; subsets)
-    term = problem.data
+    problem = CTProblem(OrderedSubsets(A, subsets), y)
     @test size(problem.xdomain) == size(image)
-    @test term.A * vec(truth) ≈ term.b
-    @test (term.AHA === nothing) == (subsets != 1)
+    @test problem.data.A * vec(truth) ≈ problem.data.b
   end
-  term = ctproblem(image, g, y; subsets=4).data
+  term = CTProblem(OrderedSubsets(A, 4), y).data
   @test length(term.A.ops) == 4 && term.A.rows[2] == 48*15+1:48*30
   @test CTReco.Iterative.viewsubsets(3, 7) == [1:3:7, 2:3:7, 3:3:7]
-  @test_throws ArgumentError ctproblem(image, g, y; subsets=0)
-  @test_throws ArgumentError ctproblem(image, g, y; subsets=61)
-  @test_throws ArgumentError ctproblem(image, g, y; subsets=:rows)
-  @test_throws DimensionMismatch ctproblem(image, g, y[1:end-1])
-  # the problem as the step states it, which takes line integrals only
+  @test sprint(show, OrderedSubsets(A, 4)) == "OrderedSubsets(JosephProjector, 4 subsets)"
+  @test_throws ArgumentError OrderedSubsets(A, 0)
+  @test_throws ArgumentError OrderedSubsets(A, 61)
+  @test_throws ArgumentError OrderedSubsets(A, :rows)
+  @test_throws DimensionMismatch CTProblem(A, y[1:end-1])
+  @test_throws DimensionMismatch CTProblem(OrderedSubsets(A, 4), y[1:end-1])
+  # the element type of the operator
+  @test eltype(CTProblem(A, Float64.(y)).data.b) == Float32
+  # the start image: one iteration from near the truth stays near it, from zero it does not get there
+  for (op, spec) in ((A, CGNRSpec(; iterations=1)), (OrderedSubsets(A, 4), OSSARTSpec(; iterations=1)))
+    for x0 in (0.99f0 .* truth, Tomogram(0.99f0 .* truth, image))
+      @test relerror(solve(CTProblem(op, y; x0), spec)) < 0.01
+    end
+    @test relerror(solve(CTProblem(op, y), spec)) > 0.1
+  end
+  @test_throws DimensionMismatch CTProblem(A, y; x0=truth[1:end-1])
+  # the steps give the operators, from line integrals only
   algo = IterativeReconstruction
-  @test ProjectorParameters(; image, subsets=4)(algo, data).data.b == term.b
-  @test_throws ArgumentError ProjectorParameters(; image)(algo, CTScan(y, g; kind=Intensities()))
+  projection = ProjectorParameters(; image)
+  @test projection(algo, data) isa JosephProjector
+  subsets = OrderedSubsetsParameters(; projection, subsets=4)(algo, data)
+  @test subsets isa OrderedSubsets && length(subsets.views) == 4
+  @test_throws ArgumentError projection(algo, CTScan(y, g; kind=Intensities()))
   # the solver, its options and the penalties
-  solver = LeastSquaresParameters(; solver=FISTASpec, iterations=7, relaxation=0.5,
+  solver = LeastSquaresSolverParameter(; solver=FISTASpec, iterations=7, relaxation=0.5,
                                   regParams=RegularizationParameters(; penalties=[TV(0.1)]))
   spec, penalties, constraints = solver(algo)
   @test spec == FISTASpec(; iterations=7) && penalties == [TV(0.1)] && isempty(constraints)
-  @test first(LeastSquaresParameters(; solver=OSSARTSpec, relaxation=0.5)(algo)) == OSSARTSpec(; relaxation=0.5)
-  @test first(LeastSquaresParameters()(algo)) == CGNRSpec()
+  @test first(LeastSquaresSolverParameter(; solver=OSSARTSpec, relaxation=0.5)(algo)) == OSSARTSpec(; relaxation=0.5)
+  @test first(LeastSquaresSolverParameter()(algo)) == CGNRSpec()
 end
 
 @testitem "Iterative: detector sampling" tags = [:iterative] setup = [Blocks] begin
@@ -69,22 +86,22 @@ end
                                 (VoxelDrivenProjector, DetectorSampling(RegularPoints(2, 1))))
     ys = sampled(projector(image, g); detector) * truth
     for subsets in (1, 4, :views)
-      term = ctproblem(image, g, ys; projector, detector, subsets).data
+      A = OrderedSubsets(sampled(projector(image, g); detector), subsets)
+      term = CTProblem(A, ys).data
       @test term.A * vec(truth) ≈ term.b
     end
   end
-  @test ctproblem(image, g, y; detector=DetectorSampling(RegularPoints(2, 1))).data.A isa JosephProjector
-  @test ctproblem(image, g, y; projector=VoxelDrivenProjector,
-                  detector=DetectorSampling(RegularPoints(2, 1))).data.A isa SampleSum
-  @test_throws ArgumentError ctproblem(image, g, y; projector=DistanceDrivenProjector,
-                                       detector=DetectorSampling(RegularPoints(2, 1)))
+  projection(projector) = ProjectorParameters(; image, projector, detector=DetectorSampling(RegularPoints(2, 1)))
+  @test projection(JosephProjector)(IterativeReconstruction, data) isa JosephProjector
+  @test projection(VoxelDrivenProjector)(IterativeReconstruction, data) isa SampleSum
+  @test_throws ArgumentError projection(DistanceDrivenProjector)(IterativeReconstruction, data)
   # as a parameter of the plans: data of cells with 4 rays, reconstructed with the same model
   # (measured 0.040; 0.071 with one ray per cell)
   detector = DetectorSampling(RegularPoints(4, 1))
   cells = CTScan(sampled(JosephProjector(image, g); detector) * truth, g)
   x = reconstruct("sart", cells; image, detector, constraints=[PositiveProjection()])
   @test relerror(x) < 0.05
-  @test build(ctreco_plan("ossart"; image, detector)).parameter.projection.detector == detector
+  @test build(CTRecoPlan("ossart"; image, detector)).parameter.projection.projection.detector == detector
 end
 
 @testitem "Iterative: cone beam from intensities" tags = [:iterative] begin
@@ -107,6 +124,17 @@ end
     x = reconstruct(name, data; image, arrayType)
     @test parent(x) isa Array{Float32}
     @test parent(x) ≈ reference rtol = 1e-4
+  end
+  # the analytic plans return the image in host memory too
+  for arrayType in arrayTypes
+    x = reconstruct("fbp", data; image, arrayType)
+    @test parent(x) isa Array{Float32}
+    @test parent(x) ≈ parent(reconstruct("fbp", data; image)) rtol = 1e-4
+  end
+  # a start image from the host
+  for arrayType in arrayTypes
+    A = OrderedSubsets(JosephProjector(image, g; storage=arrayType), 4)
+    @test relerror(solve(CTProblem(A, y; x0=truth), OSSARTSpec(; iterations=1))) < 1e-4
   end
   detector = DetectorSampling(JitteredPoints(2, 1; seed=4))
   for arrayType in arrayTypes

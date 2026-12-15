@@ -15,7 +15,7 @@ _type = "RecoPlan{ProjectorParameters}"
 
 [parameter.solverParams]
 _module = "CTReco"
-_type = "RecoPlan{LeastSquaresParameters}"
+_type = "RecoPlan{LeastSquaresSolverParameter}"
 
 [parameter.solverParams.regParams]
 _module = "CTReco"

@@ -41,12 +41,14 @@ export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFiel
        ConstantDarkField, NoDarkField, AbstractFlatFieldParameters, FlatField, ConstantFlatField,
        AbstractDriftParameters, NoDriftCorrection, ReferenceCells
 export AbstractAnalyticParameters, AnalyticParameters, AnalyticReconstruction, FDKParameters
-export ProjectorParameters, RegularizationParameters, LeastSquaresParameters, IterativeParameters,
-       IterativeReconstruction
-export ctreco_plan, add_plan_path, plan_paths, plan_list, add_plan_module, plan_modules
+export AbstractProjectionParameters, ProjectorParameters, OrderedSubsetsParameters, RegularizationParameters,
+       LeastSquaresSolverParameter, IterativeParameters, IterativeReconstruction
+export CTRecoPlan
 
 # not exported, but part of the interface: for redundancy weightings of other packages
 @compat public CircularScan, redundancy_weights, redundancy_weight, fdk
+# not exported, as MPIReco.jl exports the same names
+@compat public addRecoPlanPath, getRecoPlanList, addRecoPlanModule, getRecoPlanModules
 
 include("algorithms/algorithms.jl")
 

@@ -11,6 +11,10 @@ _type = "RecoPlan{LineIntegralParameters}"
 
 [parameter.projection]
 _module = "CTReco"
+_type = "RecoPlan{OrderedSubsetsParameters}"
+
+[parameter.projection.projection]
+_module = "CTReco"
 _type = "RecoPlan{ProjectorParameters}"
 
 [parameter.projection.subsets]
@@ -20,7 +24,7 @@ _value = "views"
 
 [parameter.solverParams]
 _module = "CTReco"
-_type = "RecoPlan{LeastSquaresParameters}"
+_type = "RecoPlan{LeastSquaresSolverParameter}"
 iterations = 5
 
 [parameter.solverParams.regParams]

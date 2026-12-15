@@ -11,11 +11,20 @@ _type = "RecoPlan{LineIntegralParameters}"
 
 [parameter.projection]
 _module = "CTReco"
+_type = "RecoPlan{OrderedSubsetsParameters}"
+
+[parameter.projection.projection]
+_module = "CTReco"
 _type = "RecoPlan{ProjectorParameters}"
+
+[parameter.projection.subsets]
+_unionmodule = "Core"
+_uniontype = "Int64"
+_value = 1
 
 [parameter.solverParams]
 _module = "CTReco"
-_type = "RecoPlan{LeastSquaresParameters}"
+_type = "RecoPlan{LeastSquaresSolverParameter}"
 iterations = 50
 
 [parameter.solverParams.regParams]
