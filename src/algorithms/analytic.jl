@@ -6,7 +6,7 @@
 Supertype of the parameters of an analytic reconstruction step, such as [`FDKParameters`](@ref). A
 subtype implements
 
-    (params)(::Type{<:AnalyticReconstruction}, data::AbstractCTData) -> Tomogram
+    (params)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData) -> Tomogram
 
 for data of [`LineIntegrals`](@ref).
 """
@@ -65,7 +65,7 @@ the floating-point type of the data.
   launch::L = nothing
 end
 
-function (params::FDKParameters)(::Type{<:AnalyticReconstruction}, data::AbstractCTData)
+function (params::FDKParameters)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("FDK reconstructs line integrals, the data are $(nameof(typeof(kind)))"))

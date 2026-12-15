@@ -19,6 +19,8 @@
   # intensities need a flat field; the FDK step alone takes line integrals only
   @test_throws ArgumentError reconstruct("fdk", CTScan(y, g; kind=Intensities()); image)
   @test_throws ArgumentError FDKParameters(; image)(AnalyticReconstruction, CTScan(y, g; kind=Intensities()))
+  # the FDK step in another algorithm
+  @test parent(FDKParameters(; image)(IterativeReconstruction, data)) == reference
 end
 
 @testitem "Plans: files and modules" tags = [:plans] begin
