@@ -12,7 +12,7 @@
 
 using CTReco, CairoMakie, LinearAlgebra
 
-# ## A point
+# ## Back projecting a point
 #
 # The image has 129 × 129 pixels of 1 mm and is 1 in the middle pixel, 0 elsewhere. The scan is a
 # parallel beam with views evenly spread over half a circle, a detector of 183 cells of 1 mm, and the
@@ -57,7 +57,7 @@ nothing #hide
 # back projection the streaks are still there with few views, but with more views they cancel: with
 # 180 views little more than the point remains.
 #
-# ## The blur of the back projection
+# ## Why back projection blurs
 #
 # Away from the point, only the views whose ray through a pixel passes close to the point add to it.
 # The farther the pixel, the fewer: the back projection falls off like ``1/r`` with the distance
@@ -86,7 +86,7 @@ nothing #hide
 # multiplying by ``|k|``, undoes it. By the Fourier slice theorem this multiplication can be done on
 # each projection, along the detector, before the back projection: the ramp filter ``|k|``.
 #
-# ## The ramp filter
+# ## Removing the blur with a ramp filter
 #
 # The ramp filter is applied as a convolution along each detector row. Its kernel is positive at the
 # center and negative on both sides (see [Reconstruct with FDK](@ref) for the windows that lower it at
@@ -111,7 +111,7 @@ nothing #hide
 # all views add up to cancel the blur that the positive parts leave around the point. With few views
 # they cannot: the streaks of the first figure remain.
 #
-# ## Fan and cone beams
+# ## Extending it to fan and cone beams
 #
 # For a fan beam the rays of a view are not parallel, and FBP needs weights in addition to the ramp
 # filter (Feldkamp et al. 1984, Section 2, derive them for a flat detector):

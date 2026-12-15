@@ -9,9 +9,10 @@
 using CTReco, ImagePhantoms, Random
 using Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide
 
-# ## The object and the scan
+# ## Setting up the scan
 #
 # The Shepp-Logan phantom on 128 × 128 pixels of 1 mm, as attenuation per mm: 0.1 times the values
 # of the phantom, so 0.1 per mm in the skull and 0.02 to 0.03 per mm inside, about the attenuation of
@@ -27,7 +28,7 @@ x_true = mu(image)
 geometry = parallel_beam(; angles=range(0, pi, 181)[1:180], nu=192, nv=1, du=1.0)
 p = JosephProjector(fine, geometry) * mu(fine);   # the line integrals
 
-# ## The raw intensities
+# ## Simulating raw counts
 #
 # Without the object a cell would count `I0 = 10^4` photons. Every cell has its own gain, within
 # ±5 %, and an offset of about 100 counts; the output of the tube drifts by up to 3 % over the scan.
@@ -49,6 +50,14 @@ dark = offset
 flat = gain .* I0 .+ offset
 data = CTScan(counts, geometry; kind=Intensities(), darkfield=dark, flatfield=flat)
 
+# The line integrals of the object and the counts. The object absorbs photons, so it is dark in the
+# counts. The gain of each cell shows as horizontal stripes:
+
+fig = sinograms_figure([("line integrals", "line integral", p), ("raw intensities", "counts", counts)]) #hide
+save("raw_intensities_counts.png", fig) #hide
+nothing #hide
+# ![Line integrals and raw counts of the scan](raw_intensities_counts.png)
+
 # ## Correcting step by step
 #
 # [`LineIntegralParameters`](@ref) turn intensities into line integrals,
@@ -67,12 +76,12 @@ x_dark = reconstruct("fbp", data; image, flat=ConstantFlatField(I0))
 x_flat = reconstruct("fbp", data; image)
 x_drift = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=edges));
 
-# In a gray scale from 0 to 0.04 per mm, with the relative errors:
+# In a gray scale from 0 to 0.04 per mm, with the relative error and the SSIM of the image as shown
+# ([Reading the error](@ref)):
 
-fig = images_figure([("1: no offset, no gain, $(relerr(x_ideal, x_true))", x_ideal), #hide
-                     ("2: dark field, $(relerr(x_dark, x_true))", x_dark), #hide
-                     ("3: dark and flat field, $(relerr(x_flat, x_true))", x_flat), #hide
-                     ("4: and drift, $(relerr(x_drift, x_true))", x_drift)]; colorrange=(0, 0.04), rows=2) #hide
+fig = images_figure([("1: no offset, no gain", x_ideal), ("2: dark field", x_dark), #hide
+                     ("3: dark and flat field", x_flat), ("4: and drift", x_drift)]; #hide
+                    colorrange=(0, 0.04), truth=x_true, rows=2, label="attenuation per mm") #hide
 save("raw_intensities_images.png", fig) #hide
 nothing #hide
 # ![Reconstructions with the four preprocessings](raw_intensities_images.png)
@@ -83,7 +92,8 @@ nothing #hide
 # 3. The flat field holds the gain of every cell, and dividing by it removes the rings.
 # 4. The drift changes all cells of a view alike. The edge cells see the beam without the object,
 #    so their transmitted fraction should be 1, and each view is divided by their mean. A drift of
-#    3 % hardly shows in this example; the step is the same for larger ones.
+#    3 % hardly shows in this example: the correction does not change the error, and the SSIM is
+#    slightly lower. The step is the same for larger drifts.
 #
 # What remains is the noise of the counts and the blur of the filter.
 #

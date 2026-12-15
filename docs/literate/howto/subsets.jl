@@ -21,7 +21,7 @@ geometry = parallel_beam(; angles=range(0, pi, 181)[1:180], nu=192, nv=1, du=1.0
 data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine, 1), axiscoords(fine, 2), shepp, 2)),
               geometry);
 
-# ## The plans
+# ## Choosing SIRT, SART or OS-SART
 #
 # The plans `"sirt"`, `"sart"` and `"ossart"` all solve with OS-SART (`OSSARTSpec` of Tomograph.jl)
 # and differ in the subsets:
@@ -39,7 +39,7 @@ x = reconstruct("ossart", data; image, subsets=20, iterations=3);
 # The subsets are the views `k`, `k + s`, `k + 2s`, ... for `s` subsets: each subset covers the
 # whole arc evenly, and successive subsets start at neighboring views.
 #
-# ## Fewer passes with more subsets
+# ## Comparing numbers of subsets
 #
 # The error after 1 to 10 passes, for several numbers of subsets, all with positive images:
 
@@ -64,11 +64,21 @@ nothing #hide
 # 2, smaller is more cautious) and the number of passes set how far it gets, also on noisy data,
 # where many subsets amplify the noise faster.
 #
-# ## Subsets with other solvers
+# ## Using other solvers
 #
-# Other solvers, such as CGNR and FISTA, use all views in every iteration, and subsets bring them
-# nothing. Keep one subset for them: then the projector also computes its normal operator
-# (projection followed by back projection) in one pass over the rays, which CGNR uses.
+# Other solvers, such as CGNR and FISTA, use all views in every iteration. The plan `"iterative"` is
+# for them: it has no subsets, and its projector computes projection and back projection in one pass
+# over the rays, which CGNR uses.
+#
+# In the plans above, the step [`OrderedSubsetsParameters`](@ref) splits the projector. Without plans,
+# [`OrderedSubsets`](@ref) does the same for any projector, and [`CTProblem`](@ref) takes the result:
+
+A = OrderedSubsets(JosephProjector(image, geometry), 20)
+problem = CTProblem(A, projections(data); constraints=[PositiveProjection()])
+x = solve(problem, OSSARTSpec(; iterations=3));
+
+#-
+#
 #
 # References:
 #

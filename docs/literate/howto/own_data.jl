@@ -7,7 +7,7 @@
 
 using CTReco
 
-# ## A data type
+# ## Defining a data type
 #
 # As an example, a scan stored as raw `Float32` counts in a binary file, with the scanner described
 # by a few numbers. The type holds the path and the description; the values are read when
@@ -38,7 +38,7 @@ CTReco.CTData.datakind(::RawScan) = Intensities()
 
 CTReco.CTData.flatfield(s::RawScan) = fill(s.air, s.nu, s.nv)
 
-# ## Reconstructing
+# ## Reconstructing from the file
 #
 # A file of counts of a scan of nothing, to try it out:
 
@@ -53,7 +53,7 @@ image = GridGeometry((32, 32, 16); center=(0, 0, 0))
 x = reconstruct("fdk", scan; image)
 maximum(abs, x)
 
-# ## What belongs to the data
+# ## Deciding what belongs to the data
 #
 # The data describe what was measured: the values, the geometry of the scan and the reference fields.
 # Everything else that a reconstruction needs, such as the image grid, the filter, the solver or

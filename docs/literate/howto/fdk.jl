@@ -8,11 +8,13 @@
 # result as the start image of an iterative method. [Circular Cone Beam](@ref) and
 # [Short Scans](@ref) compare FDK with iterative reconstructions.
 
-using CTReco, ImagePhantoms, RegularizedLeastSquares, LinearOperatorCollection, CairoMakie, LinearAlgebra
+using CTReco, ImagePhantoms, CairoMakie, LinearAlgebra
 using Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
+include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+nothing #hide
 
-# ## Phantom and data
+# ## Simulating a scan
 #
 # The 3D Shepp-Logan phantom in a volume of 64 × 64 × 48 voxels of 1 mm, and a circular scan with a
 # flat detector: 180 views over one turn, the source 200 mm from the axis, the detector 400 mm from
@@ -26,7 +28,7 @@ geometry = circular_cone_beam(; angles=range(0, 2pi, 181)[1:180], dso=200, dsd=4
 op = JosephProjector(image, geometry)
 y = op * x_true;
 
-# ## Reconstruction
+# ## Running FDK
 #
 # The plan `"fdk"` reconstructs measured data, with the keywords below as parameters:
 # `reconstruct("fdk", CTScan(y, geometry); image, window=:ramp)`. Without the data interface,
@@ -38,17 +40,11 @@ plan = FDK(image, geometry)
 x_fdk = plan * y;
 
 # The axial slice through the middle of the volume and the sagittal slice through the axis (`z`
-# up), with a gray scale from 0.95 (black) to 1.05 (white) for the small contrasts inside the skull:
+# up), with a gray scale from 0.95 to 1.05 for the small contrasts inside the skull, the relative
+# error of the volume and the SSIM of the slices as shown ([Reading the error](@ref)):
 
-slices(x) = (x[:, :, 25], x[33, :, :]) #hide
-fig = Figure(size=(800, 560)) #hide
-for (i, (name, x)) in enumerate((("phantom", x_true), ("FDK, Hann window", x_fdk))) #hide
-  for (j, s) in enumerate(slices(x)) #hide
-    ax = Axis(fig[j, i]; aspect=DataAspect(), title=j == 1 ? name : "", xticksvisible=false, yticksvisible=false, #hide
-              xticklabelsvisible=false, yticklabelsvisible=false) #hide
-    heatmap!(ax, s; colormap=:grays, colorrange=(0.95, 1.05)) #hide
-  end #hide
-end #hide
+fig = slices_figure([("phantom", x_true), ("FDK, Hann window", x_fdk)]; z=25, x=33, colorrange=(0.95, 1.05), #hide
+                    truth=x_true) #hide
 save("fdk_slices.png", fig) #hide
 nothing #hide
 # ![Axial and sagittal slices of the phantom and the FDK reconstruction](fdk_slices.png)
@@ -57,7 +53,7 @@ nothing #hide
 # slice deviates more from the phantom toward its top and bottom: away from the plane of the orbit,
 # FDK is an approximation (Feldkamp et al. 1984).
 #
-# ## Windows
+# ## Choosing a window
 #
 # A window lowers the ramp filter toward high frequencies: the keyword `window` takes `:ramp`
 # (no window), `:hann` (the default), `:hamming`, `:cosine`, `:shepplogan` or a function `w(f)` of
@@ -85,40 +81,36 @@ nothing #hide
 
 # On these data, free of noise, the plain ramp gives the smallest error.
 #
-# ## Short scans
+# ## Weighting a short scan
 #
 # A scan of less than a full turn needs [`ParkerWeights`](@ref) as `redundancy`, which weight the
 # lines measured twice; [Short Scans](@ref) shows them.
 #
-# ## Start image for an iterative method
+# ## Starting an iterative method from FDK
 #
-# An iterative method starts from an image, for example zero or the FDK image. With CGNR from
-# RegularizedLeastSquares.jl, starting from `x_fdk` is the same as solving for the correction
-# `x - x_fdk` from the residual of the data, starting from zero:
+# An iterative method starts from an image: zero by default, or the one given as `x0` to
+# [`CTProblem`](@ref). The errors of CGNR after up to 10 iterations, from zero and from the FDK image:
 
-function cgnr(x0; iterations=10)
-  errors = Float64[]
-  solver = createLinearSolver(CGNR, op; AHA=normalOperator(op), iterations)
-  dx = solve!(solver, vec(y - op * x0);
-              callbacks=(s, _) -> push!(errors, norm(solversolution(s) + vec(x0) - vec(x_true)) / norm(x_true)))
-  x0 + reshape(dx, size(x0)), errors
-end
-x_cg, errors_fdk = cgnr(x_fdk)
-x_zero, errors_zero = cgnr(zero(x_true));
+cgnr(iterations; x0=nothing) = solve(CTProblem(op, y; x0), CGNRSpec(; iterations))
+iterations = 1:10
+errors_zero = [relerr(cgnr(n), x_true) for n in iterations]
+errors_fdk = [relerr(cgnr(n; x0=x_fdk), x_true) for n in iterations];
 
-# The error after each iteration (0: the start image), from zero and from the FDK image. Here the
-# FDK image is the better start: after 10 iterations its error is lower than that from zero.
+# At 0 iterations, the figure shows the error of the start image. Here the FDK image is the better
+# start: after 10 iterations its error is lower than that from zero.
 
 fig = Figure(size=(500, 320)) #hide
 ax = Axis(fig[1, 1]; xlabel="iteration", ylabel="relative error") #hide
-lines!(ax, 0:length(errors_zero)-1, errors_zero; label="start at zero") #hide
-lines!(ax, 0:length(errors_fdk)-1, errors_fdk; label="start at FDK") #hide
+lines!(ax, 0:10, [1.0; errors_zero]; label="start at zero") #hide
+lines!(ax, 0:10, [relerr(x_fdk, x_true); errors_fdk]; label="start at FDK") #hide
 axislegend(ax) #hide
 save("fdk_start.png", fig) #hide
 nothing #hide
 # ![Error of CGNR from zero and from the FDK image](fdk_start.png)
 
-# ## Requirements
+# [Add a Reconstruction Algorithm](@ref) makes a plan of the two steps.
+
+# ## Checking what FDK requires
 #
 # FDK needs a circular scan:
 #

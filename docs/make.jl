@@ -53,6 +53,7 @@ makedocs(;
       ],
       "Custom Components" => [
         "Add Parameters of Your Own" => "generated/howto/own_parameters.md",
+        "Add a Reconstruction Algorithm" => "generated/howto/own_algorithm.md",
         "Write FDK Windows and Weights" => "generated/howto/write_fdk.md",
       ],
     ],

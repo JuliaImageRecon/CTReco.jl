@@ -8,7 +8,7 @@
 
 using CTReco, Sinograms
 
-# ## Line integrals
+# ## Wrapping line integrals
 #
 # The geometry of the scan comes from CTOperators.jl (exported by CTReco), for example a circular
 # cone-beam scan with 360 views and a detector of 256 × 128 cells. The values must have the data
@@ -25,7 +25,7 @@ data = CTScan(y, geometry)
 # By default the values are line integrals, [`LineIntegrals`](@ref). The element type of the values
 # is that of the reconstruction: `Float64` values give a `Float64` image.
 #
-# ## Intensities
+# ## Adding dark and flat fields
 #
 # Measured counts are [`Intensities`](@ref). Their dark field (the tube off) and flat field (no
 # object) are arrays of the size of the detector, one value per cell, or of the size of the
@@ -41,7 +41,7 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=dark, flatfield=fl
 # options. Data without fields need them as parameters, for example a known intensity without the
 # object, `flat=ConstantFlatField(1e4)`.
 #
-# ## Wrong sizes
+# ## Catching wrong sizes
 #
 # Sizes are checked when the data are created:
 
@@ -51,7 +51,7 @@ catch err #hide
   showerror(stdout, err) #hide
 end #hide
 
-# ## Geometries of Sinograms.jl
+# ## Using a geometry of Sinograms.jl
 #
 # A geometry that `projection_geometry` of CTOperators.jl converts can be passed directly, such as
 # those of Sinograms.jl. A fan beam with an arc detector:

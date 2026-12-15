@@ -5,18 +5,15 @@
 # every height of the object. FDK requires the source on a circle and does not apply; an iterative
 # reconstruction takes any geometry. This tutorial reconstructs a long object from a helical scan
 # with the plan `"ossart"`.
-#
-# [Helical Cone-Beam CT](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/helical/)
-# of CTOperators.jl compares helical scans of different pitches; the parameters of the helix are
-# explained in [Parameters of a Scan](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/scan_parameters/).
 
 using CTReco, ImagePhantoms
 using Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide
 
-# ## A long object
+# ## Simulating an object longer than the detector
 #
 # The 3D Shepp-Logan phantom stretched to 96 mm along `z`, on 48 × 48 × 64 voxels of 1.5 mm, and
 # simulated on a grid twice as fine (lengths in mm):
@@ -27,7 +24,7 @@ ellipsoids = ellipsoid(ellipsoid_parameters(; fovs=(72, 72, 96)))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), axiscoords(grid, 3), ellipsoids, 2))
 x_true = voxelized(image);
 
-# ## The scans
+# ## Moving the source along the axis
 #
 # Source 150 mm from the axis, a flat detector of 96 × 32 cells of 2 mm, 300 mm from the source: at
 # the axis the detector covers 32 mm along `z`, a third of the object. A circular scan in the middle
@@ -40,7 +37,15 @@ helix = helical_cone_beam(; angles=range(0, 12pi, 721)[1:720], pitch=24, z0=-72,
 data_circle = CTScan(JosephProjector(fine, circle) * voxelized(fine), circle)
 data_helix = CTScan(JosephProjector(fine, helix) * voxelized(fine), helix);
 
-# ## FDK
+# One view of each scan, with the path of the source (orange line). The detector (blue) sees a part of
+# the object (gray box) at a time, and only the helix takes it along the whole object:
+
+fig = cone_scans_figure([("circular scan, view 1", circle, 1), ("helical scan, view 361", helix, 361)], image) #hide
+save("helical_scans.png", fig) #hide
+nothing #hide
+# ![A view of the circular and of the helical scan](helical_scans.png)
+
+# ## Trying FDK on the helix
 #
 # FDK checks that the source lies on a circle. For the helix it does not:
 
@@ -54,7 +59,7 @@ end #hide
 
 x_fdk = reconstruct("fdk", data_circle; image);
 
-# ## OS-SART
+# ## Reconstructing the helix with OS-SART
 #
 # OS-SART with 20 subsets of the views, 5 passes, positive images: an iterative reconstruction takes
 # the geometry view by view, whatever the path of the source.
@@ -62,11 +67,11 @@ x_fdk = reconstruct("fdk", data_circle; image);
 x_helix = reconstruct("ossart", data_helix; image, subsets=20, iterations=5, constraints=[PositiveProjection()]);
 
 # The axial slice through the middle and the sagittal slice through the axis, in a gray scale from
-# 0.95 to 1.05, with the relative error of the whole volume:
+# 0.95 to 1.05, with the relative error of the whole volume and the SSIM of the slices as shown
+# ([Reading the error](@ref)):
 
-fig = slices_figure([("phantom", x_true), ("FDK, circular scan, $(relerr(x_fdk, x_true))", x_fdk), #hide
-                     ("OS-SART, helix, $(relerr(x_helix, x_true))", x_helix)]; z=33, x=25, #hide
-                    colorrange=(0.95, 1.05)) #hide
+fig = slices_figure([("phantom", x_true), ("FDK, circular scan", x_fdk), ("OS-SART, helical scan", x_helix)]; #hide
+                    z=33, x=25, colorrange=(0.95, 1.05), truth=x_true) #hide
 save("helical_slices.png", fig) #hide
 nothing #hide
 # ![Axial and sagittal slices of the phantom, of FDK of the circular scan and of OS-SART of the helix](helical_slices.png)
@@ -77,6 +82,8 @@ nothing #hide
 #
 # Analytic methods for helical scans exist (Katsevich 2002 is exact, and many scanners use
 # approximate ones that rebin the data). CTReco reconstructs helical scans iteratively.
+# [Helical Cone-Beam CT](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/helical/)
+# of CTOperators.jl compares helical scans of different pitches.
 #
 # References:
 #

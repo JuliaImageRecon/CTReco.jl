@@ -4,16 +4,14 @@
 # every missing direction shows up as streaks. This tutorial reconstructs a slice from 30 views with
 # filtered back projection and with three iterative plans: plain least squares, SART with a
 # positivity constraint, and FISTA with total variation as a penalty.
-#
-# [Sparse Views and Limited Angles](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/sparse_views/)
-# of CTOperators.jl also takes away a part of the arc.
 
 using CTReco, ImagePhantoms
 using Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide
 
-# ## The scan
+# ## Measuring fewer views
 #
 # The Shepp-Logan phantom on 128 × 128 pixels of 1 mm, simulated on a grid twice as fine, and a
 # parallel-beam scan over half a turn with 192 cells of 1 mm: 30 views, 6° apart, against 180 for a
@@ -28,7 +26,14 @@ scan(n) = parallel_beam(; angles=range(0, pi, n + 1)[1:n], nu=192, nv=1, du=1.0)
 measure(g) = CTScan(JosephProjector(fine, g) * x_fine, g)
 complete, sparse = measure(scan(180)), measure(scan(30));
 
-# ## Reconstructions
+# The directions of the rays of all views, drawn through the center of the image:
+
+fig = directions_figure([("180 views", scan(180)), ("30 views", scan(30))], image; reach=110) #hide
+save("sparse_views_directions.png", fig) #hide
+nothing #hide
+# ![Ray directions of both scans](sparse_views_directions.png)
+
+# ## Comparing four reconstructions
 #
 # Filtered back projection (the plan `"fbp"`) of both scans, and three iterative reconstructions of
 # the 30 views:
@@ -45,13 +50,12 @@ x_sart = reconstruct("sart", sparse; image, iterations=10, constraints=[Positive
 x_tv = reconstruct("iterative", sparse; image, solver=FISTASpec, iterations=200, penalties=[TV(0.005)],
                    constraints=[PositiveProjection()]);
 
-# In a gray scale from 0 to 0.4, with the relative errors:
+# In a gray scale from 0 to 0.4, with the relative error and the SSIM of the image as shown
+# ([Reading the error](@ref)):
 
-fig = images_figure([("phantom", x_true), ("FBP, 180 views, $(relerr(x_complete, x_true))", x_complete), #hide
-                     ("FBP, 30 views, $(relerr(x_fbp, x_true))", x_fbp), #hide
-                     ("CGNR, 30 views, $(relerr(x_cgnr, x_true))", x_cgnr), #hide
-                     ("SART, 30 views, $(relerr(x_sart, x_true))", x_sart), #hide
-                     ("FISTA + TV, 30 views, $(relerr(x_tv, x_true))", x_tv)]; colorrange=(0, 0.4), rows=2) #hide
+fig = images_figure([("phantom", x_true), ("FBP, 180 views", x_complete), ("FBP, 30 views", x_fbp), #hide
+                     ("CGNR, 30 views", x_cgnr), ("SART, 30 views", x_sart), ("FISTA + TV, 30 views", x_tv)]; #hide
+                    colorrange=(0, 0.4), truth=x_true, rows=2) #hide
 save("sparse_views_images.png", fig) #hide
 nothing #hide
 # ![Reconstructions of 180 and of 30 views](sparse_views_images.png)
@@ -64,3 +68,5 @@ nothing #hide
 # and streaks remain, too large and small details disappear. Its value and the number of iterations
 # here are not tuned to this example; with noisy data, the best value also depends on the noise.
 # [Reconstruction as an Inverse Problem](@ref) explains the problem that the iterative plans solve.
+# [Sparse Views and Limited Angles](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/sparse_views/)
+# of CTOperators.jl also takes away a part of the arc.

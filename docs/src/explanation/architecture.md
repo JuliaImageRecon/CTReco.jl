@@ -4,7 +4,7 @@ CTReco is the top of a stack of packages of
 [JuliaImageRecon](https://github.com/JuliaImageRecon), each with one task. This page describes the
 stack and the layout of CTReco itself.
 
-## The stack
+## How the packages fit together
 
 | package | task |
 |:--------|:-----|
@@ -19,7 +19,7 @@ CTOperators.jl knows nothing about reconstructions, and Tomograph.jl nothing abo
 them together. MRIReco.jl builds on Tomograph.jl and AbstractImageReconstruction.jl in the same way,
 so the reconstructions of both are configured alike.
 
-## The layout of CTReco
+## How CTReco is organized
 
 - **`CTData`**: the input. The interface [`AbstractCTData`](@ref) and the data in memory,
   [`CTScan`](@ref). A file format becomes an input by implementing the interface
@@ -27,18 +27,19 @@ so the reconstructions of both are configured alike.
 - **`core`**: the methods, as modules of their own that work on geometries and arrays and do not use
   AbstractImageReconstruction.jl:
   - `CTReco.Analytic`: [`FDK`](@ref), the ramp filter and the redundancy weightings;
-  - `CTReco.Iterative`: [`ctproblem`](@ref), the least-squares problem of a projector, with ordered
-    subsets, for Tomograph.jl.
+  - `CTReco.Iterative`: [`CTProblem`](@ref), the least-squares problem of a projector for
+    Tomograph.jl, and [`OrderedSubsets`](@ref) of its views.
 - **`algorithms`**: the reconstructions on AbstractImageReconstruction.jl, which wrap the methods:
   the preprocessing ([`LineIntegralParameters`](@ref)), [`AnalyticReconstruction`](@ref) and
   [`IterativeReconstruction`](@ref) with their parameters, and the plans that name them.
 
 A reconstruction runs its steps in order: the preprocessing turns the data into line integrals, then
-the analytic step reconstructs them, or the projection step states the problem and the solver step
-solves it. Each step is a parameter with an abstract supertype, which a type of your own can replace
-([Add Parameters of Your Own](@ref)).
+the analytic step reconstructs them, or the projection step builds the projector and the solver
+step solves the problem. Each step is a parameter with an abstract supertype, which a type of your own can replace
+([Add Parameters of Your Own](@ref)), and [Add a Reconstruction Algorithm](@ref) combines the steps
+in a new way.
 
-## Plans
+## What a plan stores
 
 A plan is an algorithm whose parameters are still open, stored as a TOML file. The plans of CTReco
 hold the structure of the reconstructions and a few preset values: `"sart"` sets one subset per view

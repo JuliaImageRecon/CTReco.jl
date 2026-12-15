@@ -20,7 +20,7 @@ geometry = circular_cone_beam(; angles=range(0, 2pi, 181)[1:180], dso=200, dsd=4
 y = JosephProjector(image, geometry) * x_true
 relative_error(x) = round(norm(x - x_true) / norm(x_true); sigdigits=3);
 
-# ## A window of your own
+# ## Writing a window
 #
 # The keyword `window` takes a function `w(f)` of the frequency `f` as a fraction of the cutoff
 # (`0 ≤ f ≤ 1`); the ramp is multiplied by `w(f)`, and frequencies above the cutoff are set to 0.
@@ -60,7 +60,7 @@ nothing #hide
 
 [(window=name, error=relative_error(x)) for (name, x) in (("Hann", x_hann), ("Gaussian, width 0.5", x_gauss), ("1 - f", x_linear))]
 
-# ## Weights computed elsewhere
+# ## Passing weights as arrays
 #
 # [`ArrayRedundancy`](@ref) takes the weights as arrays: one per data element, of the data size or
 # with dimensions of length 1 for "the same for all", and one per view. Sinograms.jl computes Parker
@@ -79,7 +79,7 @@ x_sinograms = CTReco.fdk(image, sinograms_scan, y_sinograms; redundancy)
 # [`ParkerWeights`](@ref) rejects this scan: its views end one angle step before half a turn plus
 # the fan angle. Only the sizes of the arrays are checked.
 #
-# ## A weighting type of your own
+# ## Defining a weighting type
 #
 # A weighting that depends on the scan is a subtype of [`AbstractRedundancy`](@ref) with two
 # methods: [`redundancy_weights`](@ref CTReco.redundancy_weights)`(r, scan, geometry)` runs once

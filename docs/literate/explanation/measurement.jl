@@ -7,7 +7,7 @@
 
 using CTReco, CairoMakie, Random
 
-# ## From intensities to line integrals
+# ## Turning intensities into line integrals
 #
 # Along a ray, X-rays are attenuated exponentially: an object with attenuation coefficient `μ`
 # leaves, of the intensity `I_0` that enters it,
@@ -22,7 +22,7 @@ using CTReco, CairoMakie, Random
 # of CTOperators.jl explains what happens when a cell averages over rays of different line
 # integrals, and where this law is only an approximation.
 #
-# ## Offset, gain and drift
+# ## What the detector adds
 #
 # A real detector cell does not count `I` itself:
 #
@@ -44,7 +44,7 @@ using CTReco, CairoMakie, Random
 # This is what [`LineIntegralParameters`](@ref) computes, with exchangeable steps for `D`, `F` and the
 # drift ([Correct Dark Field, Flat Field and Drift](@ref)).
 #
-# ## The order of the steps
+# ## Why the order of corrections matters
 #
 # The offset adds to the signal and the gain multiplies it, so the offset must be subtracted before
 # dividing, and both before the logarithm. An error of the gain of a cell, left uncorrected, adds
@@ -52,7 +52,7 @@ using CTReco, CairoMakie, Random
 # a ring about the rotation axis ([From Raw Intensities](@ref) shows them). A drift of the view adds
 # the same amount to all line integrals of a view, which back projects as a band across the image.
 #
-# ## Noise
+# ## How noise grows with attenuation
 #
 # The number of photons a cell counts is random: Poisson distributed, with a variance equal to its
 # expected value `N`. The logarithm carries this over into the line integral, with a standard

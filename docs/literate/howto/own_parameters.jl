@@ -6,7 +6,7 @@
 
 using CTReco
 
-# ## The correction
+# ## Writing a drift correction
 #
 # Some scanners record the tube current of every view. The intensity is proportional to it, so the
 # transmitted fraction of a view is divided by the current of the view over that of the air scan. A
@@ -24,7 +24,7 @@ function (params::TubeCurrent)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTDa
   ratio ./= reshape(T.(params.current ./ params.air), 1, 1, :)
 end
 
-# ## Using it
+# ## Using it in a plan
 #
 # Data of a scan of nothing, whose intensity follows the tube current:
 
@@ -44,7 +44,7 @@ extrema(lines(NoDriftCorrection())), extrema(lines(TubeCurrent(; current, air=1.
 
 x = reconstruct("fbp", data; image, drift=TubeCurrent(; current, air=1.0));
 
-# ## Other steps
+# ## Replacing other steps
 #
 # The same works for every step:
 #
@@ -55,12 +55,14 @@ x = reconstruct("fbp", data; image, drift=TubeCurrent(; current, air=1.0));
 # | the drift (`drift`) | [`AbstractDriftParameters`](@ref) | `(params)(algo, data, ratio)`, the corrected fractions |
 # | the whole preprocessing (`preprocessing`) | [`AbstractPreprocessingParameters`](@ref) | `(params)(algo, data)`, data of line integrals |
 # | the analytic step (`reconstruction`) | [`AbstractAnalyticParameters`](@ref) | `(params)(algo, data)`, a `Tomogram` |
+# | the projector (`projection`) | [`AbstractProjectionParameters`](@ref) | `(params)(algo, data)`, an operator for [`CTProblem`](@ref) |
 #
 # A new redundancy weighting of FDK is an [`AbstractRedundancy`](@ref) instead, see
-# [Write FDK Windows and Weights](@ref).
+# [Write FDK Windows and Weights](@ref). Steps in a new order are a new algorithm, see
+# [Add a Reconstruction Algorithm](@ref).
 #
-# ## In plan files
+# ## Naming it in plan files
 #
 # Plan files name the types of their parameters with their module. To store a plan with the new type,
-# or load one, add its module with [`add_plan_module`](@ref), for example
-# `add_plan_module(MyCorrections)` for a package `MyCorrections` that defines `TubeCurrent`.
+# or load one, add its module with [`CTReco.addRecoPlanModule`](@ref), for example
+# `CTReco.addRecoPlanModule(MyCorrections)` for a package `MyCorrections` that defines `TubeCurrent`.

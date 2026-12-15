@@ -21,7 +21,7 @@ image = GridGeometry((48, 48); center=(0, 0))
 counts = fill(1.01f4, 64, 1, 90)
 data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 1), flatfield=fill(1.01f4, 64, 1));
 
-# ## The offset: `dark`
+# ## Subtracting the offset with `dark`
 #
 # - [`DarkField`](@ref)`()`, the default: the dark field of the data, or no offset if it has none.
 # - [`ConstantDarkField`](@ref)`(; value)`: a known offset of every cell.
@@ -29,7 +29,7 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 
 
 x = reconstruct("fbp", data; image, dark=ConstantDarkField(; value=100));
 
-# ## The intensity without the object: `flat`
+# ## Normalizing with `flat`
 #
 # - [`FlatField`](@ref)`(; scale=1.0)`, the default: the flat field of the data. If the air scan was
 #   taken with another tube current or exposure time than the scan of the object, `scale` is their
@@ -39,7 +39,7 @@ x = reconstruct("fbp", data; image, dark=ConstantDarkField(; value=100));
 
 x = reconstruct("fbp", data; image, flat=FlatField(; scale=0.5));
 
-# ## The drift of the tube: `drift`
+# ## Correcting tube drift with `drift`
 #
 # - [`NoDriftCorrection`](@ref)`()`, the default.
 # - [`ReferenceCells`](@ref)`(; columns, rows=nothing)`: cells that the object never shadows, such
@@ -48,7 +48,7 @@ x = reconstruct("fbp", data; image, flat=FlatField(; scale=0.5));
 
 x = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1:4; 61:64]));
 
-# ## Cells without photons: `floor`
+# ## Limiting empty cells with `floor`
 #
 # A cell behind very dense material may count nothing, or less than the offset. Its transmitted
 # fraction `(I - D) / (F - D)` is then 0 or negative, and its logarithm undefined. Fractions below
@@ -56,7 +56,7 @@ x = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1:4; 61:64])
 
 x = reconstruct("fbp", data; image, floor=1e-4);
 
-# ## Line integrals
+# ## Inspecting the line integrals
 #
 # Data of [`LineIntegrals`](@ref) pass unchanged, whatever the parameters. To see the line integrals
 # that a reconstruction takes, apply the preprocessing step on its own; it returns a `CTScan`:
@@ -64,7 +64,7 @@ x = reconstruct("fbp", data; image, floor=1e-4);
 lines = LineIntegralParameters()(AnalyticReconstruction, data)
 extrema(projections(lines))
 
-# ## A correction of your own
+# ## Writing your own correction
 #
 # Each part is an abstract type with a few subtypes, and a new subtype works in every plan:
 # [`AbstractDarkFieldParameters`](@ref), [`AbstractFlatFieldParameters`](@ref) and

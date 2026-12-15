@@ -40,7 +40,7 @@ do not say:
 
 It costs a projection and a back projection per iteration, and usually several to many iterations.
 
-## Which to use
+## Choosing for your scan
 
 | scan | analytic | iterative |
 |:-----|:---------|:----------|

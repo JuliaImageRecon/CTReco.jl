@@ -64,7 +64,8 @@ size(x), maximum(x)
   [use ordered subsets](@ref "Use Ordered Subsets"),
   [sample the detector cells](@ref "Sample the Detector Cells"),
   [run on a GPU](@ref "Run a Reconstruction on the GPU"), and add
-  [parameters](@ref "Add Parameters of Your Own") or
+  [parameters](@ref "Add Parameters of Your Own"),
+  [a reconstruction algorithm](@ref "Add a Reconstruction Algorithm") or
   [FDK windows and weights](@ref "Write FDK Windows and Weights") of your own.
 - The explanation pages describe the [architecture](@ref "Package Architecture"),
   [what a CT scanner measures](@ref "What a CT Scanner Measures"), when to reconstruct

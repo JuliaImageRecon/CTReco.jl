@@ -3,11 +3,14 @@
 # This page reconstructs the 3D Shepp-Logan phantom from a simulated circular cone-beam scan: the
 # scan and its data, the data as input of CTReco, and the reconstruction with the plan `"fdk"`.
 
-using CTReco, ImagePhantoms, CairoMakie
+using CTReco, ImagePhantoms
 using Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
+include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
+nothing #hide
 
-# ## The scan
+# ## Describing the scan
 #
 # The geometry of a scan says where the source and the detector are in each view. A circular scan
 # with a flat detector: 180 views over one turn, the source 200 mm from the rotation axis, the
@@ -16,7 +19,7 @@ using ImagePhantoms: ellipsoid_parameters
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 181)[1:180], dso=200, dsd=400, nu=112, nv=64, du=2.0)
 
-# ## The data
+# ## Simulating the measurement
 #
 # The phantom on a grid of 64 × 64 × 48 voxels of 1 mm, and its line integrals: the forward
 # projection with Joseph's method, one value per detector cell and view.
@@ -27,13 +30,21 @@ x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), axiscoords
 y = JosephProjector(image, geometry) * x_true
 size(y)
 
+# The scan in 3D: the source (orange dot) on its path around the image grid (gray box), and the
+# detector of the first view (blue) with some of its rays:
+
+fig = cone_scans_figure([("view 1", geometry, 1)], image) #hide
+save("getting_started_scan.png", fig) #hide
+nothing #hide
+# ![The first view of the circular scan](getting_started_scan.png)
+
 # A reconstruction takes measured data, never bare arrays: here a [`CTScan`](@ref), the values with
 # the geometry of their scan and what they are, line integrals. Data from a file would implement the
 # interface [`AbstractCTData`](@ref) instead.
 
 data = CTScan(y, geometry)
 
-# ## The reconstruction
+# ## Reconstructing with FDK
 #
 # The plan `"fdk"` reconstructs with [`FDK`](@ref). The image grid is a parameter of the
 # reconstruction, as are the window of the filter and the device; the result is a `Tomogram` on
@@ -45,14 +56,7 @@ typeof(x)
 # The axial slice through the middle and the sagittal slice through the axis, with a gray scale
 # from 0.95 to 1.05 for the small contrasts inside the skull:
 
-fig = Figure(size=(800, 560)) #hide
-for (i, (name, img)) in enumerate((("phantom", x_true), ("FDK", parent(x)))) #hide
-  for (j, s) in enumerate((img[:, :, 25], img[33, :, :])) #hide
-    ax = Axis(fig[j, i]; aspect=DataAspect(), title=j == 1 ? name : "", xticksvisible=false, yticksvisible=false, #hide
-              xticklabelsvisible=false, yticklabelsvisible=false) #hide
-    heatmap!(ax, s; colormap=:grays, colorrange=(0.95, 1.05)) #hide
-  end #hide
-end #hide
+fig = slices_figure([("phantom", x_true), ("FDK", x)]; z=25, x=33, colorrange=(0.95, 1.05)) #hide
 save("getting_started.png", fig) #hide
 nothing #hide
 # ![Axial and sagittal slices of the phantom and the FDK reconstruction](getting_started.png)
@@ -73,7 +77,7 @@ flat = fill(1.0f4, 112, 64)
 x_intensities = reconstruct("fdk", CTScan(intensities, geometry; kind=Intensities(), flatfield=flat); image)
 maximum(abs, parent(x_intensities) ./ 0.02f0 .- parent(x))
 
-# ## Next Steps
+# ## Next steps
 #
 # - [Circular Cone Beam](@ref) compares FDK with an iterative reconstruction of this scan, and the
 #   other tutorials reconstruct other kinds of scans.

@@ -1,7 +1,7 @@
 # Reconstruction Parameters
 
 The parameters of the plans of CTReco, by step. Every parameter can be set by its name, in
-`reconstruct(name, data; kwargs...)` and in [`ctreco_plan`](@ref), wherever it is in the steps;
+`reconstruct(name, data; kwargs...)` and in [`CTRecoPlan`](@ref), wherever it is in the steps;
 [Configure a Reconstruction with Plans](@ref) shows how. Parameters without a default must be set.
 
 ## All plans: preprocessing
@@ -33,8 +33,9 @@ The parameters of the plans of CTReco, by step. Every parameter can be set by it
 
 ## `"iterative"`, `"sirt"`, `"sart"`, `"ossart"`: the iterative reconstruction
 
-The problem: [`ProjectorParameters`](@ref), the step `projection` of [`IterativeParameters`](@ref);
-see [Reconstruction as an Inverse Problem](@ref).
+The projector: [`ProjectorParameters`](@ref), the step `projection` of [`IterativeParameters`](@ref);
+see [Reconstruction as an Inverse Problem](@ref). In `"sirt"`, `"sart"` and `"ossart"`,
+[`OrderedSubsetsParameters`](@ref) wrap it and add `subsets`.
 
 | name | default | meaning |
 |:-----|:--------|:--------|
@@ -42,11 +43,11 @@ see [Reconstruction as an Inverse Problem](@ref).
 | `projector` | `JosephProjector` | the projector type of CTOperators.jl |
 | `detector` | `nothing` | several rays per detector cell, a `DetectorSampling` ([Sample the Detector Cells](@ref)) |
 | `imagemask` | `nothing` | the voxels to reconstruct |
-| `subsets` | `1` (`"sart"`: `:views`, `"ossart"`: `10`) | the ordered subsets of the views ([Use Ordered Subsets](@ref)) |
+| `subsets` | `"sirt"`: `1`, `"sart"`: `:views`, `"ossart"`: `10` | the ordered subsets of the views, not in `"iterative"` ([Use Ordered Subsets](@ref)) |
 | `arrayType` | `Array` | the array type of the device |
 | `launch` | `nothing` | the launch of the projector (CTOperators.jl) |
 
-The solver: [`LeastSquaresParameters`](@ref), the step `solverParams`, with
+The solver: [`LeastSquaresSolverParameter`](@ref), the step `solverParams`, with
 [`RegularizationParameters`](@ref), the step `regParams`.
 
 | name | default | meaning |

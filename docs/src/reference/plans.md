@@ -7,7 +7,8 @@ The plans of CTReco, TOML files, give them names: `reconstruct("fdk", data; imag
 | Plan | Algorithm | Steps |
 |:-----|:----------|:------|
 | `"fdk"`, `"fbp"` | [`AnalyticReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`FDKParameters`](@ref) |
-| `"iterative"`, `"sirt"`, `"sart"`, `"ossart"` | [`IterativeReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`ProjectorParameters`](@ref), [`LeastSquaresParameters`](@ref) with [`RegularizationParameters`](@ref) |
+| `"iterative"` | [`IterativeReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`ProjectorParameters`](@ref), [`LeastSquaresSolverParameter`](@ref) with [`RegularizationParameters`](@ref) |
+| `"sirt"`, `"sart"`, `"ossart"` | [`IterativeReconstruction`](@ref) | the same, with the projector in [`OrderedSubsetsParameters`](@ref) |
 
 `"fdk"` and `"fbp"` are the same plan, under the names of the method for cone beams and for parallel
 beams. `"iterative"` holds the steps with their defaults; `"sirt"`, `"sart"` and `"ossart"` choose

@@ -4,7 +4,7 @@ The iterative plans of CTReco compute the image as the solution of an optimizati
 page states the problem, explains its parts and how the plans set them, and how the problem is
 solved.
 
-## The problem
+## Stating the problem
 
 The projector `A` of CTOperators.jl maps an image `x`, the attenuation in every voxel, to the line
 integrals of the scan ([System Matrix](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/system_matrix/)
@@ -23,11 +23,12 @@ views are missing, and the noise of the data would be amplified without limit. P
 constraints select among them, and so does stopping early: the first iterations of most solvers fit
 the coarse structures of the image, the later ones its details and the noise.
 
-## Its parts in CTReco
+## How plans set up the problem
 
-[`ctproblem`](@ref) states the problem as a `TomographicProblem` of
-[Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl); in the plans, the step
-[`ProjectorParameters`](@ref) does this, and [`LeastSquaresParameters`](@ref) solves it:
+[`CTProblem`](@ref) takes the projector and the data and states the problem as a
+`TomographicProblem` of [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl). In the
+plans, [`ProjectorParameters`](@ref) build the projector, and [`LeastSquaresSolverParameter`](@ref)
+hold the penalties, the constraints and the solver:
 
 - **the projector** `A`: `projector` (Joseph's method by default, see
   [Comparing Projectors](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/comparing/)
@@ -39,15 +40,15 @@ the coarse structures of the image, the later ones its details and the noise.
   the size of the data;
 - **the constraints** ``C``: `constraints`, for example `PositiveProjection()`;
 - **the solver**: `solver`, a solver of Tomograph.jl such as `CGNRSpec`, `OSSARTSpec` or `FISTASpec`,
-  with `iterations` and the options of [`LeastSquaresParameters`](@ref).
+  with `iterations` and the options of [`LeastSquaresSolverParameter`](@ref).
 
-## The solvers
+## Choosing a solver
 
 The solvers come from [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl):
 
 - **CGNR**, the conjugate gradient method on the normal equations ``A^\top A x = A^\top y``: fast
-  for least squares and an `L2` penalty, without constraints or other penalties. With one subset,
-  the projector computes ``A^\top A x`` in one pass over the rays.
+  for least squares and an `L2` penalty, without constraints or other penalties. The
+  projector computes ``A^\top A x`` in one pass over the rays.
 - **OS-SART**: updates the image from one subset of the views at a time, scaled by the row and
   column sums of `A` ([Use Ordered Subsets](@ref)); with one subset it is SIRT, with one subset per
   view SART. Constraints apply after every subset; one further penalty is applied with its proximal
