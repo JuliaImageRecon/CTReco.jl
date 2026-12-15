@@ -13,18 +13,18 @@ for data of [`LineIntegrals`](@ref); the operator is one that [`CTProblem`](@ref
 abstract type AbstractProjectionParameters <: AbstractCTRecoParameters end
 
 """
-    ProjectorParameters(; image, projector=JosephProjector, detector=nothing, imagemask=nothing,
+    ProjectorParameters(; grid, projector=JosephProjector, detector=nothing, imagemask=nothing,
                         arrayType=Array, launch=nothing)
 
-The projector of CTOperators.jl as the forward operator. `image` is the grid of the image, a
-`GridGeometry`, `projector` the type of the projector (`JosephProjector`, `SiddonProjector`,
-`DistanceDrivenProjector` or `VoxelDrivenProjector`), and `arrayType` the array type that selects the
-device. `detector`, a `DetectorSampling`, traces several rays per detector cell and averages their
+The projector of CTOperators.jl as the forward operator. `grid` chooses the grid of the image, an
+[`AbstractImageGridParameters`](@ref) such as [`ImageGridParameters`](@ref). `projector` is the type
+of the projector (`JosephProjector`, `SiddonProjector`, `DistanceDrivenProjector` or
+`VoxelDrivenProjector`), and `arrayType` the array type that selects the device. `detector`, a `DetectorSampling`, traces several rays per detector cell and averages their
 line integrals; `nothing` traces one ray per cell. `imagemask` and `launch` are keywords of the
 projector. The operator has the floating-point type of the data.
 """
-@parameter struct ProjectorParameters{G<:GridGeometry,O,D,M,AT,L} <: AbstractProjectionParameters
-  image::G
+@parameter struct ProjectorParameters{G<:AbstractImageGridParameters,O,D,M,AT,L} <: AbstractProjectionParameters
+  grid::G
   projector::Type{O} = JosephProjector
   detector::D = nothing
   imagemask::M = nothing
@@ -32,11 +32,11 @@ projector. The operator has the floating-point type of the data.
   launch::L = nothing
 end
 
-function (params::ProjectorParameters)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
+function (params::ProjectorParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("the projector takes line integrals, the data are $(nameof(typeof(kind)))"))
-  op = params.projector(params.image, projection_geometry(scangeometry(data)); params.imagemask,
+  op = params.projector(params.grid(algo, data), projection_geometry(scangeometry(data)); params.imagemask,
                         eltype=float(eltype(projections(data))), storage=params.arrayType, params.launch)
   sampled(op; params.detector)
 end
@@ -158,11 +158,11 @@ Tomograph.jl. The plan `"iterative"` holds its steps with their defaults, `"sirt
 `"ossart"` choose OSSART with one subset, a subset per view and 10 subsets. Parameters are set by name:
 
 ```julia
-x = reconstruct("ossart", data; image, subsets=20, iterations=5, constraints=[PositiveProjection()])
-x = reconstruct("iterative", data; image, solver=FISTASpec, penalties=[TV(1e-3)], arrayType=CuArray)
+x = reconstruct("ossart", data; reconSize=(128, 128, 64), subsets=20, iterations=5, constraints=[PositiveProjection()])
+x = reconstruct("iterative", data; reconSize=(128, 128), solver=FISTASpec, penalties=[TV(1e-3)])
 ```
 
-The result is a `Tomogram` on `image` in host memory, in the floating-point type of the data.
+The result is a `Tomogram` in host memory, in the floating-point type of the data.
 """
 @reconstruction mutable struct IterativeReconstruction{P<:IterativeParameters} <: AbstractCTRecoAlgorithm
   @parameter parameter::P

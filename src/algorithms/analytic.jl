@@ -33,7 +33,7 @@ preprocessing with [`LineIntegralParameters`](@ref) and the reconstruction with
 [`FDKParameters`](@ref). Their parameters are set by name:
 
 ```julia
-x = reconstruct("fdk", data; image, window=:ramp, flat=ConstantFlatField(1e5))
+x = reconstruct("fdk", data; reconSize=(128, 128, 64), window=:ramp, flat=ConstantFlatField(1e5))
 ```
 """
 @reconstruction mutable struct AnalyticReconstruction{P<:AnalyticParameters} <: AbstractCTRecoAlgorithm
@@ -44,19 +44,20 @@ end
   params.reconstruction(algo, params.preprocessing(algo, data))
 
 """
-    FDKParameters(; image, imagemask=nothing, redundancy=FullScan(), window=:hann, cutoff=1.0,
+    FDKParameters(; grid, imagemask=nothing, redundancy=FullScan(), window=:hann, cutoff=1.0,
                   arrayType=Array, launch=nothing)
 
 [`FDK`](@ref) as the reconstruction step of an [`AnalyticReconstruction`](@ref): FDK for circular
-cone beams, filtered back projection for parallel beams. `image` is the grid of the image, a
-`GridGeometry`, and `arrayType` the array type that selects the device; the other parameters are the
-keywords of [`FDK`](@ref).
+cone beams, filtered back projection for parallel beams. `grid` chooses the grid of the image, an
+[`AbstractImageGridParameters`](@ref) such as [`ImageGridParameters`](@ref), and `arrayType` is the
+array type that selects the device; the other parameters are the keywords of [`FDK`](@ref).
 
-The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` on `image` in host memory, in
-the floating-point type of the data.
+The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` in host memory, in the
+floating-point type of the data.
 """
-@parameter struct FDKParameters{G<:GridGeometry,M,R<:AbstractRedundancy,W,AT,L} <: AbstractAnalyticParameters
-  image::G
+@parameter struct FDKParameters{G<:AbstractImageGridParameters,M,R<:AbstractRedundancy,W,AT,L} <:
+                  AbstractAnalyticParameters
+  grid::G
   imagemask::M = nothing
   redundancy::R = FullScan()
   window::W = :hann
@@ -65,14 +66,15 @@ the floating-point type of the data.
   launch::L = nothing
 end
 
-function (params::FDKParameters)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
+function (params::FDKParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("FDK reconstructs line integrals, the data are $(nameof(typeof(kind)))"))
   y = projections(data)
-  plan = FDK(params.image, scangeometry(data); imagemask=params.imagemask, redundancy=params.redundancy,
+  image = params.grid(algo, data)
+  plan = FDK(image, scangeometry(data); imagemask=params.imagemask, redundancy=params.redundancy,
              window=params.window, cutoff=params.cutoff, eltype=float(eltype(y)), storage=params.arrayType,
              launch=params.launch)
   x = plan * adapt(params.arrayType, y)
-  Tomogram(adapt(Array, reshape(x, imagesize(plan))), params.image)
+  Tomogram(adapt(Array, reshape(x, imagesize(plan))), image)
 end

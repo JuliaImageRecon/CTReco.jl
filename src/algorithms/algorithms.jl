@@ -26,5 +26,6 @@ struct CTRecoStyle <: CustomPlanStyle end
 
 include("plans.jl")
 include("preprocessing.jl")
+include("grid.jl")
 include("analytic.jl")
 include("iterative.jl")

@@ -1,26 +1,28 @@
 @testitem "Plans: fdk" tags = [:plans] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 25)[1:24], dso=60, dsd=100, nu=24, nv=12, du=1.2)
-  image = GridGeometry((16, 16, 8); center=(0, 0, 0))
+  grid = (; reconSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))
+  image = GridGeometry((16, 16, 8); center=(0, 0, 0), space=CTScanner())
   y = rand(Float32, datasize(g))
   data = CTScan(y, g)
   reference = FDK(image, g) * y
-  x = reconstruct("fdk", data; image)
+  x = reconstruct("fdk", data; grid...)
   @test x isa Tomogram && geometry(x) == image && parent(x) == reference
   # the keywords of FDK as parameters
-  x = reconstruct("fdk", data; image, window=:ramp, redundancy=ParkerWeights())
+  x = reconstruct("fdk", data; grid..., window=:ramp, redundancy=ParkerWeights())
   @test parent(x) == FDK(image, g; window=:ramp, redundancy=ParkerWeights()) * y
   # the element type of the data
-  x = reconstruct("fdk", CTScan(Float64.(y), g); image)
+  x = reconstruct("fdk", CTScan(Float64.(y), g); grid...)
   @test eltype(x) == Float64 && parent(x) == FDK(image, g; eltype=Float64) * Float64.(y)
   # the plan, built and applied twice
-  algo = build(CTRecoPlan("fdk"; image))
+  algo = build(CTRecoPlan("fdk"; grid...))
   @test algo isa AnalyticReconstruction && parent(reconstruct(algo, data)) == reference
   @test parent(reconstruct(algo, data)) == reference
   # intensities need a flat field; the FDK step alone takes line integrals only
-  @test_throws ArgumentError reconstruct("fdk", CTScan(y, g; kind=Intensities()); image)
-  @test_throws ArgumentError FDKParameters(; image)(AnalyticReconstruction, CTScan(y, g; kind=Intensities()))
+  @test_throws ArgumentError reconstruct("fdk", CTScan(y, g; kind=Intensities()); grid...)
+  step = FDKParameters(; grid=ImageGridParameters(; grid...))
+  @test_throws ArgumentError step(AnalyticReconstruction, CTScan(y, g; kind=Intensities()))
   # the FDK step in another algorithm
-  @test parent(FDKParameters(; image)(IterativeReconstruction, data)) == reference
+  @test parent(step(IterativeReconstruction, data)) == reference
 end
 
 @testitem "Plans: files and modules" tags = [:plans] begin
@@ -43,48 +45,50 @@ end
 
 @testitem "Plans: preprocessing" tags = [:plans] begin
   g = parallel_beam(; angles=range(0, pi, 31)[1:30], nu=24, nv=1, du=1.0)
-  image = GridGeometry((16, 16); center=(0, 0))
+  grid = (; reconSize=(16, 16), spacing=(1, 1), center=(0, 0))
+  image = GridGeometry((16, 16); center=(0, 0), space=CTScanner())
   y = rand(datasize(g)...)
-  reference = parent(reconstruct("fbp", CTScan(y, g); image))
+  reference = parent(reconstruct("fbp", CTScan(y, g); grid...))
   @test reference == FDK(image, g; eltype=Float64) * y
   # intensities with a flat field (of the detector) and a dark field
   dark = fill(10.0, 24, 1)
   intensities = 1000 .* exp.(-y) .+ dark
   data = CTScan(intensities, g; kind=Intensities(), flatfield=fill(1010.0, 24, 1), darkfield=dark)
-  @test parent(reconstruct("fbp", data; image)) ≈ reference
+  @test parent(reconstruct("fbp", data; grid...)) ≈ reference
   # the dark field of raw counts, as integers
   data = CTScan(round.(Int, 1000 .* intensities), g; kind=Intensities(), flatfield=fill(1010000, 24, 1),
                 darkfield=fill(10000, 24, 1))
-  @test parent(reconstruct("fbp", data; image)) ≈ reference rtol = 1e-5
+  @test parent(reconstruct("fbp", data; grid...)) ≈ reference rtol = 1e-5
   # a known offset instead of the dark field, or none
   data = CTScan(intensities, g; kind=Intensities(), flatfield=fill(1010.0, 24, 1))
-  @test parent(reconstruct("fbp", data; image, dark=ConstantDarkField(10.0))) ≈ reference
+  @test parent(reconstruct("fbp", data; grid..., dark=ConstantDarkField(10.0))) ≈ reference
   data = CTScan(1000 .* exp.(-y), g; kind=Intensities(), flatfield=fill(1000.0, 24, 1), darkfield=dark)
-  @test parent(reconstruct("fbp", data; image, dark=NoDarkField())) ≈ reference
+  @test parent(reconstruct("fbp", data; grid..., dark=NoDarkField())) ≈ reference
   # an air scan at half the exposure
   data = CTScan(intensities, g; kind=Intensities(), flatfield=fill(510.0, 24, 1), darkfield=dark)
-  @test parent(reconstruct("fbp", data; image, flat=FlatField(; scale=2.0))) ≈ reference
+  @test parent(reconstruct("fbp", data; grid..., flat=FlatField(; scale=2.0))) ≈ reference
   # a constant flat field instead of the data's; without either, an error
   data = CTScan(1000 .* exp.(-y), g; kind=Intensities())
-  @test parent(reconstruct("fbp", data; image, flat=ConstantFlatField(1000.0))) ≈ reference
-  @test_throws ArgumentError reconstruct("fbp", data; image)
+  @test parent(reconstruct("fbp", data; grid..., flat=ConstantFlatField(1000.0))) ≈ reference
+  @test_throws ArgumentError reconstruct("fbp", data; grid...)
   # a constant flat field with the dark field of the data
   data = CTScan(intensities, g; kind=Intensities(), darkfield=dark)
-  @test parent(reconstruct("fbp", data; image, flat=ConstantFlatField(1010.0))) ≈ reference
+  @test parent(reconstruct("fbp", data; grid..., flat=ConstantFlatField(1010.0))) ≈ reference
   # a tube output that drifts from view to view, seen by the columns at the edge of the detector,
   # where the object has no attenuation
   edge = copy(y)
   edge[[1, 2, 23, 24], :, :] .= 0
-  reference = parent(reconstruct("fbp", CTScan(edge, g); image))
+  reference = parent(reconstruct("fbp", CTScan(edge, g); grid...))
   drift = reshape(range(0.8, 1.2, 30), 1, 1, 30)
   data = CTScan(1000 .* drift .* exp.(-edge), g; kind=Intensities(), flatfield=fill(1000.0, 24, 1))
-  @test parent(reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1, 2, 23, 24]))) ≈ reference
-  @test !(parent(reconstruct("fbp", data; image)) ≈ reference)
+  @test parent(reconstruct("fbp", data; grid..., drift=ReferenceCells(; columns=[1, 2, 23, 24]))) ≈ reference
+  @test !(parent(reconstruct("fbp", data; grid...)) ≈ reference)
   # cells without counts are cut at the floor
   pre = LineIntegralParameters(; flat=ConstantFlatField(1000.0), floor=1e-3)
   counts = 1000 .* exp.(-y)
   counts[1] = 0
   converted = pre(AnalyticReconstruction, CTScan(counts, g; kind=Intensities()))
   @test datakind(converted) === LineIntegrals() && projections(converted)[1] ≈ -log(1e-3)
-  @test pre(AnalyticReconstruction, CTScan(y, g)) isa CTScan{<:Any,<:Any,LineIntegrals}
+  unchanged = CTScan(y, g)
+  @test pre(AnalyticReconstruction, unchanged) === unchanged
 end

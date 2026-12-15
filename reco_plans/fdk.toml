@@ -12,3 +12,7 @@ _type = "RecoPlan{LineIntegralParameters}"
 [parameter.reconstruction]
 _module = "CTReco"
 _type = "RecoPlan{FDKParameters}"
+
+[parameter.reconstruction.grid]
+_module = "CTReco"
+_type = "RecoPlan{ImageGridParameters}"

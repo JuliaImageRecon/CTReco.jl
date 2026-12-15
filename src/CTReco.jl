@@ -40,6 +40,7 @@ export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, CTRecoStyle
 export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFieldParameters, DarkField,
        ConstantDarkField, NoDarkField, AbstractFlatFieldParameters, FlatField, ConstantFlatField,
        AbstractDriftParameters, NoDriftCorrection, ReferenceCells
+export AbstractImageGridParameters, ImageGridParameters
 export AbstractAnalyticParameters, AnalyticParameters, AnalyticReconstruction, FDKParameters
 export AbstractProjectionParameters, ProjectorParameters, OrderedSubsetsParameters, RegularizationParameters,
        LeastSquaresSolverParameter, IterativeParameters, IterativeReconstruction

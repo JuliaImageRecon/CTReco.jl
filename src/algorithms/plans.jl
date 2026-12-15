@@ -84,8 +84,7 @@ Reconstruct `data` with the plan `name`, see [`CTRecoPlan`](@ref), with the para
 # Example
 
 ```julia
-image = GridGeometry((128, 128, 64); center=(0, 0, 0))
-x = reconstruct("fdk", data; image)
+x = reconstruct("fdk", data; reconSize=(128, 128, 64))
 ```
 """
 AbstractImageReconstruction.reconstruct(name::AbstractString, data::AbstractCTData; modules=getRecoPlanModules(),

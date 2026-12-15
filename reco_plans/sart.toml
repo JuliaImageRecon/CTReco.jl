@@ -17,6 +17,10 @@ _type = "RecoPlan{OrderedSubsetsParameters}"
 _module = "CTReco"
 _type = "RecoPlan{ProjectorParameters}"
 
+[parameter.projection.projection.grid]
+_module = "CTReco"
+_type = "RecoPlan{ImageGridParameters}"
+
 [parameter.projection.subsets]
 _unionmodule = "Core"
 _uniontype = "Symbol"

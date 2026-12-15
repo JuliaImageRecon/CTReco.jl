@@ -9,8 +9,9 @@ module CTData
 
 using CTOperators: CTOperators, AbstractProjectionGeometry, AbstractDetectorGeometry, datasize, detectorsize,
   projection_geometry
+using Tomograms: Tomograms, AbstractSpace
 
-export AbstractCTData, CTScan
+export AbstractCTData, CTScan, CTScanner
 export AbstractDataKind, Intensities, LineIntegrals
 export projections, scangeometry, datakind, darkfield, flatfield
 
@@ -28,6 +29,11 @@ and, for intensities, optionally
 
 * [`darkfield`](@ref)`(data)` and [`flatfield`](@ref)`(data)`: the reference images without and
   with the beam and without an object; `nothing` (the default) if the data has none
+
+and, for data that states the coordinates of its geometry,
+
+* `Tomograms.space(data)`: the space of these coordinates, and so of the images;
+  [`CTScanner`](@ref)`()` by default
 
 Everything else that a reconstruction needs, such as the image grid, corrections of the geometry
 or the filter, is a parameter of the reconstruction, not part of the data.
@@ -96,6 +102,25 @@ The intensities measured with the beam and without the object, or `nothing` if `
 projections.
 """
 flatfield(::AbstractCTData) = nothing
+
+"""
+    CTScanner() <: AbstractSpace
+
+The space of the coordinates in which the geometry of a scan gives the source and the detector, the
+default space of [`AbstractCTData`](@ref) and of its images. It says nothing about the patient or the
+table. Scans of different scanners have the same `CTScanner()`; data that has to tell them apart
+defines a space of its own.
+"""
+struct CTScanner <: AbstractSpace end
+
+"""
+    space(data::AbstractCTData)
+
+The space of the coordinates in which `scangeometry(data)` is given, [`CTScanner`](@ref)`()` by
+default: the method of `Tomograms.space` for data. A type of data that knows its space, such as the
+patient coordinates `LPS()`, adds a method for itself. The images take this space.
+"""
+Tomograms.space(::AbstractCTData) = CTScanner()
 
 """
     CTScan(projections, geometry; kind=LineIntegrals(), darkfield=nothing, flatfield=nothing)

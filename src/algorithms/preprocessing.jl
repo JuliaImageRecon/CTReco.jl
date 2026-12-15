@@ -158,11 +158,11 @@ Beer-Lambert the integral of the attenuation along each ray. The steps are inter
 Transmitted fractions below `floor`, from cells that measured nothing or less than the offset, are set
 to `floor`. [`LineIntegrals`](@ref) pass unchanged.
 
-Returns a [`CTScan`](@ref) of line integrals in the floating-point type of the intensities, on the
-device of the projections.
+Returns the data with the line integrals as values, in the floating-point type of the intensities, on
+the device of the projections; the geometry and the space are those of `data`.
 
 ```julia
-reconstruct("fdk", data; image, flat=FlatField(scale=2.0), drift=ReferenceCells(columns=1:8))
+reconstruct("fdk", data; reconSize, flat=FlatField(scale=2.0), drift=ReferenceCells(columns=1:8))
 ```
 """
 @parameter struct LineIntegralParameters{D<:AbstractDarkFieldParameters,F<:AbstractFlatFieldParameters,
@@ -185,5 +185,16 @@ function (params::LineIntegralParameters)(algo::Type{<:AbstractCTRecoAlgorithm},
   unattenuated = params.flat(algo, data, dark)
   ratio = params.drift(algo, data, @. (T(intensities) - dark) / unattenuated)
   lower = T(params.floor)
-  CTScan(@.(-log(max(ratio, lower))), scangeometry(data))
+  ConvertedData(data, @.(-log(max(ratio, lower))))
 end
+
+# `data` with other values, line integrals. A type of its own, as a CTScan would lose what the type
+# of the data states, such as its space.
+struct ConvertedData{D<:AbstractCTData,A<:AbstractArray} <: AbstractCTData
+  data::D
+  projections::A
+end
+CTData.projections(c::ConvertedData) = c.projections
+CTData.scangeometry(c::ConvertedData) = scangeometry(c.data)
+CTData.datakind(::ConvertedData) = LineIntegrals()
+Tomograms.space(c::ConvertedData) = space(c.data)

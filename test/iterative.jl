@@ -1,7 +1,8 @@
 @testsnippet Blocks begin
   # a slice with two steps of attenuation, and its parallel-beam scan
   g = parallel_beam(; angles=range(0, pi, 61)[1:60], nu=48, nv=1, du=1.0)
-  image = GridGeometry((32, 32); center=(0, 0))
+  grid = (; reconSize=(32, 32), spacing=(1, 1), center=(0, 0))
+  image = GridGeometry((32, 32); center=(0, 0), space=CTScanner())
   truth = zeros(Float32, 32, 32)
   truth[10:22, 12:24] .= 1
   truth[14:16, 15:18] .= 2
@@ -11,24 +12,24 @@
 end
 
 @testitem "Iterative: plans" tags = [:iterative] setup = [Blocks] begin
-  fbp = relerror(reconstruct("fbp", data; image))
+  fbp = relerror(reconstruct("fbp", data; grid...))
   # with positivity, every plan improves on filtered back projection on noise-free data (measured:
   # fbp 0.23, iterative (CGNR, 10 iterations) 0.048, sirt 0.098, sart 0.026, ossart 0.045)
   for name in ("iterative", "sirt", "sart", "ossart")
-    x = reconstruct(name, data; image, constraints=[PositiveProjection()])
+    x = reconstruct(name, data; grid..., constraints=[PositiveProjection()])
     @test x isa Tomogram && geometry(x) == image && parent(x) isa Array{Float32}
     @test relerror(x) < fbp / 2
   end
-  @test build(CTRecoPlan("sart"; image)).parameter.projection.subsets === :views
-  @test build(CTRecoPlan("ossart"; image)).parameter.solverParams.solver === OSSARTSpec
+  @test build(CTRecoPlan("sart"; grid...)).parameter.projection.subsets === :views
+  @test build(CTRecoPlan("ossart"; grid...)).parameter.solverParams.solver === OSSARTSpec
   # parameters by name: the projector, the subsets, the solver, its options and the penalties
-  @test relerror(reconstruct("ossart", data; image, subsets=6, iterations=20, projector=SiddonProjector)) < 0.1
-  x = reconstruct("iterative", data; image, solver=FISTASpec, iterations=100, penalties=[TV(1e-3)],
+  @test relerror(reconstruct("ossart", data; grid..., subsets=6, iterations=20, projector=SiddonProjector)) < 0.1
+  x = reconstruct("iterative", data; grid..., solver=FISTASpec, iterations=100, penalties=[TV(1e-3)],
                   constraints=[PositiveProjection()])
   @test relerror(x) < 0.02   # measured 0.0097
   # the element type of the data
-  @test eltype(reconstruct("iterative", CTScan(Float64.(y), g); image)) == Float64
-  @test_throws Exception reconstruct("iterative", data; image, iterations=0)
+  @test eltype(reconstruct("iterative", CTScan(Float64.(y), g); grid...)) == Float64
+  @test_throws Exception reconstruct("iterative", data; grid..., iterations=0)
 end
 
 @testitem "Iterative: problem" tags = [:iterative] setup = [Blocks] begin
@@ -63,7 +64,7 @@ end
   @test_throws DimensionMismatch CTProblem(A, y; x0=truth[1:end-1])
   # the steps give the operators, from line integrals only
   algo = IterativeReconstruction
-  projection = ProjectorParameters(; image)
+  projection = ProjectorParameters(; grid=ImageGridParameters(; grid...))
   @test projection(algo, data) isa JosephProjector
   subsets = OrderedSubsetsParameters(; projection, subsets=4)(algo, data)
   @test subsets isa OrderedSubsets && length(subsets.views) == 4
@@ -91,7 +92,8 @@ end
       @test term.A * vec(truth) ≈ term.b
     end
   end
-  projection(projector) = ProjectorParameters(; image, projector, detector=DetectorSampling(RegularPoints(2, 1)))
+  projection(projector) = ProjectorParameters(; grid=ImageGridParameters(; grid...), projector,
+                                              detector=DetectorSampling(RegularPoints(2, 1)))
   @test projection(JosephProjector)(IterativeReconstruction, data) isa JosephProjector
   @test projection(VoxelDrivenProjector)(IterativeReconstruction, data) isa SampleSum
   @test_throws ArgumentError projection(DistanceDrivenProjector)(IterativeReconstruction, data)
@@ -99,37 +101,38 @@ end
   # (measured 0.040; 0.071 with one ray per cell)
   detector = DetectorSampling(RegularPoints(4, 1))
   cells = CTScan(sampled(JosephProjector(image, g); detector) * truth, g)
-  x = reconstruct("sart", cells; image, detector, constraints=[PositiveProjection()])
+  x = reconstruct("sart", cells; grid..., detector, constraints=[PositiveProjection()])
   @test relerror(x) < 0.05
-  @test build(CTRecoPlan("ossart"; image, detector)).parameter.projection.projection.detector == detector
+  @test build(CTRecoPlan("ossart"; grid..., detector)).parameter.projection.projection.detector == detector
 end
 
 @testitem "Iterative: cone beam from intensities" tags = [:iterative] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 41)[1:40], dso=60, dsd=100, nu=32, nv=16, du=1.5)
+  grid = (; reconSize=(16, 16, 8), spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
   image = GridGeometry((16, 16, 8); spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
   truth = zeros(Float32, 16, 16, 8)
   truth[5:12, 6:11, 3:6] .= 0.05f0
   y = JosephProjector(image, g) * truth
-  x = reconstruct("ossart", CTScan(y, g); image, iterations=20)
+  x = reconstruct("ossart", CTScan(y, g); grid..., iterations=20)
   @test sqrt(sum(abs2, parent(x) .- truth) / sum(abs2, truth)) < 0.2
   # the same from intensities with a flat field
   counts = CTScan(1.0f4 .* exp.(-y), g; kind=Intensities(), flatfield=fill(1.0f4, 32, 16))
-  @test parent(reconstruct("ossart", counts; image, iterations=20)) ≈ parent(x) rtol = 1e-3
+  @test parent(reconstruct("ossart", counts; grid..., iterations=20)) ≈ parent(x) rtol = 1e-3
 end
 
 @testitem "Iterative: devices" tags = [:iterative, :gpu] setup = [Backends, Blocks] begin
   # on the device against the CPU: the same steps, in another order of the sums
   for name in ("iterative", "ossart"), arrayType in arrayTypes
-    reference = parent(reconstruct(name, data; image))
-    x = reconstruct(name, data; image, arrayType)
+    reference = parent(reconstruct(name, data; grid...))
+    x = reconstruct(name, data; grid..., arrayType)
     @test parent(x) isa Array{Float32}
     @test parent(x) ≈ reference rtol = 1e-4
   end
   # the analytic plans return the image in host memory too
   for arrayType in arrayTypes
-    x = reconstruct("fbp", data; image, arrayType)
+    x = reconstruct("fbp", data; grid..., arrayType)
     @test parent(x) isa Array{Float32}
-    @test parent(x) ≈ parent(reconstruct("fbp", data; image)) rtol = 1e-4
+    @test parent(x) ≈ parent(reconstruct("fbp", data; grid...)) rtol = 1e-4
   end
   # a start image from the host
   for arrayType in arrayTypes
@@ -138,7 +141,7 @@ end
   end
   detector = DetectorSampling(JitteredPoints(2, 1; seed=4))
   for arrayType in arrayTypes
-    reference = parent(reconstruct("ossart", data; image, detector))
-    @test parent(reconstruct("ossart", data; image, detector, arrayType)) ≈ reference rtol = 1e-4
+    reference = parent(reconstruct("ossart", data; grid..., detector))
+    @test parent(reconstruct("ossart", data; grid..., detector, arrayType)) ≈ reference rtol = 1e-4
   end
 end

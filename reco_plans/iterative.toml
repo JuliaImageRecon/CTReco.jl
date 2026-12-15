@@ -13,6 +13,10 @@ _type = "RecoPlan{LineIntegralParameters}"
 _module = "CTReco"
 _type = "RecoPlan{ProjectorParameters}"
 
+[parameter.projection.grid]
+_module = "CTReco"
+_type = "RecoPlan{ImageGridParameters}"
+
 [parameter.solverParams]
 _module = "CTReco"
 _type = "RecoPlan{LeastSquaresSolverParameter}"
