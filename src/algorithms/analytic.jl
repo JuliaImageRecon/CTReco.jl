@@ -52,8 +52,8 @@ cone beams, filtered back projection for parallel beams. `image` is the grid of 
 `GridGeometry`, and `arrayType` the array type that selects the device; the other parameters are the
 keywords of [`FDK`](@ref).
 
-The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` on `image`, on the device of
-`arrayType`, in the floating-point type of the data.
+The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` on `image` in host memory, in
+the floating-point type of the data.
 """
 @parameter struct FDKParameters{G<:GridGeometry,M,R<:AbstractRedundancy,W,AT,L} <: AbstractAnalyticParameters
   image::G
@@ -74,5 +74,5 @@ function (params::FDKParameters)(::Type{<:AnalyticReconstruction}, data::Abstrac
              window=params.window, cutoff=params.cutoff, eltype=float(eltype(y)), storage=params.arrayType,
              launch=params.launch)
   x = plan * adapt(params.arrayType, y)
-  Tomogram(reshape(x, imagesize(plan)), params.image)
+  Tomogram(adapt(Array, reshape(x, imagesize(plan))), params.image)
 end
