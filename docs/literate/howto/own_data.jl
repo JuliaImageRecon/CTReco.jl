@@ -49,10 +49,20 @@ scan = RawScan(path, angles, 200, 400, 64, 32, 2.0, 1e4)
 
 # The scan is passed to the plans like any other data:
 
-image = GridGeometry((32, 32, 16); center=(0, 0, 0))
-x = reconstruct("fdk", scan; image)
+x = reconstruct("fdk", scan; reconSize=(32, 32, 16))
 maximum(abs, x)
 
+# ## Stating the space of the geometry
+#
+# The geometry of this scanner is given in coordinates of its own, and the images are in the space
+# [`CTScanner`](@ref), the default. If a format gives the positions of the source and the detector in
+# patient coordinates, the type can state this with a method of `Tomograms.space`, and all images of
+# such data are then in this space ([Image Grid and Coordinate Spaces](@ref)):
+#
+# ```julia
+# CTReco.Tomograms.space(::RawScan) = LPS()
+# ```
+#
 # ## Deciding what belongs to the data
 #
 # The data object describes what was measured, that is, the values, the geometry of the scan and the

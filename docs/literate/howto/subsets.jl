@@ -14,7 +14,8 @@ nothing #hide
 # The example uses the Shepp-Logan phantom on 128 × 128 pixels and a parallel-beam scan with 180
 # views. The data are simulated on a grid twice as fine:
 
-image = GridGeometry((128, 128); center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))
@@ -36,7 +37,7 @@ data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine
 # The keyword `subsets` sets the number of subsets, and `iterations` sets the number of passes
 # through all subsets:
 
-x = reconstruct("ossart", data; image, subsets=20, iterations=3);
+x = reconstruct("ossart", data; grid..., subsets=20, iterations=3);
 
 # With `s` subsets, subset `k` contains the views `k`, `k + s`, `k + 2s`, and so on. Each subset
 # therefore covers the whole arc evenly, and successive subsets start at neighboring views.
@@ -48,7 +49,7 @@ x = reconstruct("ossart", data; image, subsets=20, iterations=3);
 
 passes = 1:10
 counts = (1, 6, 30, 180)
-errors = Dict(s => [relerr(reconstruct("ossart", data; image, subsets=s, iterations=n,
+errors = Dict(s => [relerr(reconstruct("ossart", data; grid..., subsets=s, iterations=n,
                                        constraints=[PositiveProjection()]), x_true) for n in passes]
               for s in counts)
 fig = Figure(size=(600, 340)) #hide

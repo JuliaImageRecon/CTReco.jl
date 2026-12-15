@@ -17,6 +17,20 @@ These are the parameters of [`LineIntegralParameters`](@ref), the step `preproce
 | `drift` | `NoDriftCorrection()` | the drift of the tube: [`NoDriftCorrection`](@ref), [`ReferenceCells`](@ref)`(; columns, rows=nothing)` |
 | `floor` | `1e-6` | the smallest transmitted fraction |
 
+## All plans: the image grid
+
+These are the parameters of [`ImageGridParameters`](@ref), the step `grid` of [`FDKParameters`](@ref)
+and [`ProjectorParameters`](@ref). See [Choose the Image Grid](@ref). Tuples have one entry per axis,
+two for a slice and three for a volume. Lengths are in the unit of the geometry.
+
+| name | default | meaning |
+|:-----|:--------|:--------|
+| `reconSize` | | the number of voxels along each axis |
+| `fov` | the region that the scan measures | the extent of the image |
+| `spacing` | `fov ./ reconSize` | the voxel size, instead of `fov` |
+| `center` | the center of the region that the scan measures | the center of the image |
+| `space` | the space of the data, [`CTScanner`](@ref)`()` | the name of the coordinates of the geometry ([Image Grid and Coordinate Spaces](@ref)) |
+
 ## `"fdk"`, `"fbp"`: the analytic reconstruction
 
 These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` of
@@ -24,7 +38,6 @@ These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` o
 
 | name | default | meaning |
 |:-----|:--------|:--------|
-| `image` | | the image grid, a `GridGeometry` |
 | `imagemask` | `nothing` | the voxels to reconstruct, a `Bool` array of the image size |
 | `redundancy` | `FullScan()` | the weighting of lines measured twice: [`FullScan`](@ref), [`ParkerWeights`](@ref), [`ArrayRedundancy`](@ref) |
 | `window` | `:hann` | the window of the ramp filter: `:ramp`, `:hann`, `:hamming`, `:cosine`, `:shepplogan` or a function |
@@ -40,7 +53,6 @@ The projector is set by [`ProjectorParameters`](@ref), the step `projection` of
 
 | name | default | meaning |
 |:-----|:--------|:--------|
-| `image` | | the image grid, a `GridGeometry` |
 | `projector` | `JosephProjector` | the projector type of CTOperators.jl |
 | `detector` | `nothing` | several rays per detector cell, a `DetectorSampling` ([Sample the Detector Cells](@ref)) |
 | `imagemask` | `nothing` | the voxels to reconstruct |

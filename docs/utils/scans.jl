@@ -110,3 +110,24 @@ function cell_rays_figure(counts; du, dx, size_per=330)
   end
   fig
 end
+
+# the field of view of fan beams from above: the region the scan measures (green circle), the box of
+# the image around it (gray), and for the first view the source, the fan (orange) and the detector
+# (blue); `scans` are (title, geometry)
+function fov_figure(scans; limits, size_per=330)
+  fig = Figure(size=(size_per * length(scans), size_per + 40))
+  for (j, (title, g)) in enumerate(scans)
+    ax = Axis(fig[1, j]; aspect=DataAspect(), title, limits, xlabel="x (mm)", ylabel=j == 1 ? "y (mm)" : "")
+    (w, h), (x, y) = fov(g), fov_center(g)
+    poly!(ax, Rect2f(x - w / 2, y - h / 2, w, h); color=(:gray, 0.2), strokecolor=:gray40, strokewidth=1)
+    xy(p) = Point2f(p[1], p[2])
+    rays = [ray(g, iu) for iu in 1:detectorsize(g)[1]]
+    source = xy(first(rays)[1])
+    fan = [source, xy(first(rays)[2]), xy(last(rays)[2])]
+    poly!(ax, fan; color=(:orange, 0.25), strokecolor=:orange, strokewidth=1)
+    lines!(ax, [xy(b) for (_, b) in rays]; color=:steelblue, linewidth=4)
+    lines!(ax, [Point2f(x + w / 2 * cos(a), y + h / 2 * sin(a)) for a in range(0, 2pi, 100)]; color=:seagreen, linewidth=2)
+    scatter!(ax, [source]; color=:orange, markersize=12)
+  end
+  fig
+end

@@ -67,7 +67,8 @@ using .StartedReconstructions
 # To test the algorithm, we use the Shepp-Logan phantom on 128 × 128 pixels and a parallel beam with
 # 180 views. The data are simulated on a grid twice as fine.
 
-image = GridGeometry((128, 128); center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))
@@ -77,7 +78,8 @@ data = CTScan(JosephProjector(fine, geometry) * voxelized(fine), geometry);
 
 # The algorithm is built from its parameters:
 
-parameter = StartedParameters(; start=FDKParameters(; image), projection=ProjectorParameters(; image),
+voxels = ImageGridParameters(; grid...)
+parameter = StartedParameters(; start=FDKParameters(; grid=voxels), projection=ProjectorParameters(; grid=voxels),
                               solverParams=LeastSquaresSolverParameter(; iterations=3))
 x = reconstruct(StartedReconstruction(parameter), data);
 
@@ -104,9 +106,17 @@ _type = "RecoPlan{LineIntegralParameters}"
 _module = "CTReco"
 _type = "RecoPlan{FDKParameters}"
 
+[parameter.start.grid]
+_module = "CTReco"
+_type = "RecoPlan{ImageGridParameters}"
+
 [parameter.projection]
 _module = "CTReco"
 _type = "RecoPlan{ProjectorParameters}"
+
+[parameter.projection.grid]
+_module = "CTReco"
+_type = "RecoPlan{ImageGridParameters}"
 
 [parameter.solverParams]
 _module = "CTReco"
@@ -124,11 +134,11 @@ CTReco.addRecoPlanPath(dir)
 CTReco.addRecoPlanModule(StartedReconstructions)
 
 # The algorithm then works like the plans of CTReco. A keyword sets the parameter in every step that
-# has it. Here, `image` sets the image grid of FDK and of the projector.
+# has it. Here, `reconSize` and `spacing` set the image grid of FDK and of the projector.
 
-x_started = reconstruct("started", data; image, iterations=3)
-x_fdk = reconstruct("fdk", data; image)
-x_zero = reconstruct("iterative", data; image, iterations=3);
+x_started = reconstruct("started", data; grid..., iterations=3)
+x_fdk = reconstruct("fdk", data; grid...)
+x_zero = reconstruct("iterative", data; grid..., iterations=3);
 
 # We compare FDK alone, 3 iterations of CGNR from zero and 3 iterations of CGNR from the FDK image,
 # in a gray scale from 0 to 0.4. The titles show the relative error and the structural similarity

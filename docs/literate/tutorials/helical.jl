@@ -1,8 +1,8 @@
 # # Helical Scans
 #
 # A circular scan covers only the height that the detector sees at the rotation axis. A longer
-# object, such as a patient, does not fit into one such scan. A helical scan moves the source along the rotation axis while it turns, so that it passes
-# every height of the object. FDK requires a source that moves on a circle and cannot be used for
+# object, such as a patient, does not fit into one such scan. A helical scan moves the source along
+# the rotation axis while it turns, so that it passes every height of the object. FDK requires a source that moves on a circle and cannot be used for
 # such a scan, but an iterative reconstruction works for any geometry. This tutorial reconstructs a
 # long object from a helical scan with the plan `"ossart"`.
 
@@ -18,7 +18,8 @@ nothing #hide
 # We stretch the 3D Shepp-Logan phantom to 96 mm along `z` and reconstruct it on 48 × 48 × 64 voxels
 # of 1.5 mm. The data are simulated on a grid twice as fine. All lengths are in mm:
 
-image = GridGeometry((48, 48, 64); spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
+grid = (; reconSize=(48, 48, 64), spacing=(1.5, 1.5, 1.5))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0, 0))
 fine = GridGeometry((96, 96, 128); spacing=(0.75, 0.75, 0.75), center=(0, 0, 0))
 ellipsoids = ellipsoid(ellipsoid_parameters(; fovs=(72, 72, 96)))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), axiscoords(grid, 3), ellipsoids, 2))
@@ -52,14 +53,14 @@ nothing #hide
 # FDK checks that the source moves on a circle, and rejects the helix with an error:
 
 try #hide
-  reconstruct("fdk", data_helix; image)
+  reconstruct("fdk", data_helix; grid...)
 catch err #hide
   showerror(stdout, err) #hide
 end #hide
 
 # For the circular scan, FDK reconstructs the slices that the detector covers:
 
-x_fdk = reconstruct("fdk", data_circle; image);
+x_fdk = reconstruct("fdk", data_circle; grid...);
 
 # ## Reconstructing the helix with OS-SART
 #
@@ -67,7 +68,7 @@ x_fdk = reconstruct("fdk", data_circle; image);
 # along any path. We use 5 passes of OS-SART, which updates the image from one subset of the views
 # at a time, with 20 subsets and a positivity constraint.
 
-x_helix = reconstruct("ossart", data_helix; image, subsets=20, iterations=5, constraints=[PositiveProjection()]);
+x_helix = reconstruct("ossart", data_helix; grid..., subsets=20, iterations=5, constraints=[PositiveProjection()]);
 
 # The figure shows the axial slice through the middle and the sagittal slice through the axis, in a
 # gray scale from 0.95 to 1.05. The titles show the relative error of the whole volume and the

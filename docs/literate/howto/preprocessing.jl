@@ -17,7 +17,6 @@ using CTReco
 # The examples use a parallel-beam scan without an object, with a dark and a flat field.
 
 geometry = parallel_beam(; angles=range(0, pi, 91)[1:90], nu=64, nv=1, du=1.0)
-image = GridGeometry((48, 48); center=(0, 0))
 counts = fill(1.01f4, 64, 1, 90)
 data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 1), flatfield=fill(1.01f4, 64, 1));
 
@@ -28,7 +27,7 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 
 # - [`ConstantDarkField`](@ref)`(; value)` uses the same known offset for every cell.
 # - [`NoDarkField`](@ref)`()` uses no offset, for detectors that already subtract it.
 
-x = reconstruct("fbp", data; image, dark=ConstantDarkField(; value=100));
+x = reconstruct("fbp", data; reconSize=(48, 48), dark=ConstantDarkField(; value=100));
 
 # ## Normalizing with `flat`
 #
@@ -40,7 +39,7 @@ x = reconstruct("fbp", data; image, dark=ConstantDarkField(; value=100));
 #   a flat field such as simulated counts. `value` is the intensity as measured, before the offset
 #   is subtracted.
 
-x = reconstruct("fbp", data; image, flat=FlatField(; scale=0.5));
+x = reconstruct("fbp", data; reconSize=(48, 48), flat=FlatField(; scale=0.5));
 
 # ## Correcting tube drift with `drift`
 #
@@ -49,7 +48,7 @@ x = reconstruct("fbp", data; image, flat=FlatField(; scale=0.5));
 #   such as columns at the edges of the detector. Each view is divided by the mean transmitted
 #   fraction of these cells, which would be 1 without drift.
 
-x = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1:4; 61:64]));
+x = reconstruct("fbp", data; reconSize=(48, 48), drift=ReferenceCells(; columns=[1:4; 61:64]));
 
 # ## Limiting empty cells with `floor`
 #
@@ -58,13 +57,13 @@ x = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1:4; 61:64])
 # is undefined. Fractions below `floor` are therefore set to `floor`. The default `1e-6` corresponds
 # to a line integral of about 13.8:
 
-x = reconstruct("fbp", data; image, floor=1e-4);
+x = reconstruct("fbp", data; reconSize=(48, 48), floor=1e-4);
 
 # ## Inspecting the line integrals
 #
 # Data that are already [`LineIntegrals`](@ref) are not changed by the preprocessing. To inspect the
-# line integrals that a reconstruction uses, apply the preprocessing step separately. It returns a
-# `CTScan`:
+# line integrals that a reconstruction uses, apply the preprocessing step separately. It returns
+# data of line integrals:
 
 lines = LineIntegralParameters()(AnalyticReconstruction, data)
 extrema(projections(lines))

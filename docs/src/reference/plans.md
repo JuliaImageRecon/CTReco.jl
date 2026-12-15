@@ -3,7 +3,7 @@
 The reconstructions are algorithms with parameters of
 [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
 The plans of CTReco are TOML files that describe these algorithms, so that they can be called by
-name, for example `reconstruct("fdk", data; image)`.
+name, for example `reconstruct("fdk", data; reconSize=(128, 128, 64))`.
 
 | Plan | Algorithm | Steps |
 |:-----|:----------|:------|
@@ -15,10 +15,11 @@ name, for example `reconstruct("fdk", data; image)`.
 projection (FBP) for parallel beams. `"iterative"` contains the steps with their defaults. `"sirt"`,
 `"sart"` and `"ossart"` select the solver OS-SART with one subset, one subset per view and 10
 subsets, respectively. The parameters of all steps can be set by name as keywords.
+The steps `FDKParameters` and `ProjectorParameters` contain the image grid, [`ImageGridParameters`](@ref).
 
 ```@autodocs
 Modules = [CTReco]
-Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/analytic.jl",
-         "algorithms/iterative.jl"]
+Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/grid.jl",
+         "algorithms/analytic.jl", "algorithms/iterative.jl"]
 Private = false
 ```

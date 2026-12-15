@@ -2,6 +2,7 @@
 
 using CairoMakie, LinearAlgebra
 using ImageQualityIndexes: assess_ssim
+using Tomograms: axiscoords
 
 # relative error of a reconstruction (a Tomogram or an array) against the true image
 relerr(x, x_true) = round(norm(parent(x) .- x_true) / norm(x_true); sigdigits=2)
@@ -57,5 +58,19 @@ function slices_figure(images; z, x, colorrange, truth=nothing, size_per=260, co
     heatmap!(ax, slice(parent(img)); colormap, colorrange)
   end
   Colorbar(fig[1:2, length(images)+1]; colormap, limits=colorrange, label)
+  fig
+end
+
+# 2D Tomograms on different grids at their positions, in mm, in one gray scale with its colorbar;
+# `images` are (title, Tomogram) pairs
+function grids_figure(images; colorrange, limits, rows=1, size_per=270, label="value")
+  cols = cld(length(images), rows)
+  fig = Figure(size=(size_per * cols + 80, (size_per + 40) * rows))
+  for (i, (title, x)) in enumerate(images)
+    ax = Axis(fig[fld1(i, cols), mod1(i, cols)]; aspect=DataAspect(), title, limits, xlabel="x (mm)",
+              ylabel=mod1(i, cols) == 1 ? "y (mm)" : "")
+    heatmap!(ax, axiscoords(geometry(x), 1), axiscoords(geometry(x), 2), parent(x); colormap=:grays, colorrange)
+  end
+  Colorbar(fig[1:rows, cols+1]; colormap=:grays, limits=colorrange, label)
   fig
 end

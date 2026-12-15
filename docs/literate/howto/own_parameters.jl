@@ -31,7 +31,6 @@ end
 # We simulate a scan without an object, whose intensity follows the tube current:
 
 geometry = parallel_beam(; angles=range(0, pi, 61)[1:60], nu=48, nv=1, du=1.0)
-image = GridGeometry((32, 32); center=(0, 0))
 current = 1 .+ 0.1 .* sin.(range(0, 2pi, 60))
 counts = 1.0f4 .* reshape(Float32.(current), 1, 1, :) .* ones(Float32, 48, 1, 60)
 data = CTScan(counts, geometry; kind=Intensities(), flatfield=fill(1.0f4, 48, 1));
@@ -44,7 +43,7 @@ extrema(lines(NoDriftCorrection())), extrema(lines(TubeCurrent(; current, air=1.
 
 #-
 
-x = reconstruct("fbp", data; image, drift=TubeCurrent(; current, air=1.0));
+x = reconstruct("fbp", data; reconSize=(32, 32), drift=TubeCurrent(; current, air=1.0));
 
 # ## Replacing other steps
 #
@@ -56,6 +55,7 @@ x = reconstruct("fbp", data; image, drift=TubeCurrent(; current, air=1.0));
 # | the intensity without the object, after the offset (`flat`) | [`AbstractFlatFieldParameters`](@ref) | `(params)(algo, data, dark)`, `F - D` |
 # | the drift (`drift`) | [`AbstractDriftParameters`](@ref) | `(params)(algo, data, ratio)`, the corrected fractions |
 # | the whole preprocessing (`preprocessing`) | [`AbstractPreprocessingParameters`](@ref) | `(params)(algo, data)`, data of line integrals |
+# | the image grid (`grid`) | [`AbstractImageGridParameters`](@ref) | `(params)(algo, data)`, a `GridGeometry` |
 # | the analytic step (`reconstruction`) | [`AbstractAnalyticParameters`](@ref) | `(params)(algo, data)`, a `Tomogram` |
 # | the projector (`projection`) | [`AbstractProjectionParameters`](@ref) | `(params)(algo, data)`, an operator for [`CTProblem`](@ref) |
 #

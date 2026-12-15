@@ -20,7 +20,8 @@ nothing #hide
 # which is about the attenuation of water. The parallel-beam scan has 180 views and 192 cells of 1
 # mm. The detector is wider than the object, so the object never shadows the 16 cells at each edge.
 
-image = GridGeometry((128, 128); center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 mu(grid) = 0.1f0 .* Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))
@@ -72,10 +73,10 @@ nothing #hide
 # 4. additionally the drift, from the cells at the edges of the detector ([`ReferenceCells`](@ref)).
 
 edges = [1:16; 177:192]
-x_ideal = reconstruct("fbp", data; image, dark=NoDarkField(), flat=ConstantFlatField(I0))
-x_dark = reconstruct("fbp", data; image, flat=ConstantFlatField(I0))
-x_flat = reconstruct("fbp", data; image)
-x_drift = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=edges));
+x_ideal = reconstruct("fbp", data; grid..., dark=NoDarkField(), flat=ConstantFlatField(I0))
+x_dark = reconstruct("fbp", data; grid..., flat=ConstantFlatField(I0))
+x_flat = reconstruct("fbp", data; grid...)
+x_drift = reconstruct("fbp", data; grid..., drift=ReferenceCells(; columns=edges));
 
 # The images are shown in a gray scale from 0 to 0.04 per mm. The titles show the relative error and
 # the structural similarity (SSIM) of the image as shown ([Reading the error](@ref)):

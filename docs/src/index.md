@@ -23,13 +23,13 @@ using CTReco
 using Tomograms: axiscoords
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 121)[1:120], dso=200, dsd=400, nu=96, nv=64, du=1.0)
-image = GridGeometry((48, 48, 32); center=(0, 0, 0))
+image = GridGeometry((48, 48, 32); center=(0, 0, 0))   # voxels of 1 mm
 
 # the line integrals of a ball of radius 10 at the center, measured by the forward projection
 ball = [x^2 + y^2 + z^2 < 100 ? 0.02f0 : 0.0f0 for x in axiscoords(image, 1), y in axiscoords(image, 2), z in axiscoords(image, 3)]
 y = VoxelDrivenProjector(image, geometry) * ball
 
-x = reconstruct("fdk", CTScan(y, geometry); image)
+x = reconstruct("fdk", CTScan(y, geometry); reconSize=(48, 48, 32), spacing=(1, 1, 1))
 size(x), maximum(x)
 ```
 
@@ -64,6 +64,7 @@ size(x), maximum(x)
     [implement the data interface](@ref "Implement the Data Interface"), and
     [correct the raw data](@ref "Correct Dark Field, Flat Field and Drift");
   - [configure reconstructions with plans](@ref "Configure a Reconstruction with Plans"),
+    [choose the image grid](@ref "Choose the Image Grid"),
     [reconstruct with FDK](@ref "Reconstruct with FDK"),
     [use ordered subsets](@ref "Use Ordered Subsets"),
     [sample the detector cells](@ref "Sample the Detector Cells") and
@@ -72,7 +73,8 @@ size(x), maximum(x)
     [reconstruction algorithm](@ref "Add a Reconstruction Algorithm") or custom
     [FDK windows and weights](@ref "Write FDK Windows and Weights").
 - The explanation pages describe the [architecture](@ref "Package Architecture"),
-  [what a CT scanner measures](@ref "What a CT Scanner Measures"), when to reconstruct
+  [what a CT scanner measures](@ref "What a CT Scanner Measures"), the
+  [image grid and its space](@ref "Image Grid and Coordinate Spaces"), when to reconstruct
   [analytically or iteratively](@ref "Analytic or Iterative?"),
   [filtered back projection](@ref "Filtered Back Projection") and
   [reconstruction as an inverse problem](@ref "Reconstruction as an Inverse Problem").

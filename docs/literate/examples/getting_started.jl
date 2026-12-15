@@ -49,11 +49,14 @@ data = CTScan(y, geometry)
 # ## Reconstructing with FDK
 #
 # The plan `"fdk"` reconstructs with [`FDK`](@ref), the method of Feldkamp, Davis and Kress for
-# circular cone-beam scans. It filters the data and back projects them into the image. The image
-# grid is a parameter of the reconstruction, like the window of the filter and the device. The
-# result is a `Tomogram` on this grid:
+# circular cone-beam scans. It filters the data and back projects them into the image. The voxels of
+# the image are parameters of the reconstruction. `reconSize` is their number along `x`, `y` and `z`
+# and has to be given. We also set their size, `spacing`, to that of the phantom. The image is
+# centered on the rotation axis ([Choose the Image Grid](@ref)). The result is a `Tomogram`, the
+# values together with their grid:
 
-x = reconstruct("fdk", data; image)
+grid = (; reconSize=(64, 64, 48), spacing=(1, 1, 1))
+x = reconstruct("fdk", data; grid...)
 typeof(x)
 
 # The figure shows the axial slice through the middle and the sagittal slice through the axis. The
@@ -67,7 +70,7 @@ nothing #hide
 # The plan has the parameters of its two steps, [`LineIntegralParameters`](@ref) and
 # [`FDKParameters`](@ref). For example, the window of the filter can be changed:
 
-x_ramp = reconstruct("fdk", data; image, window=:ramp);
+x_ramp = reconstruct("fdk", data; grid..., window=:ramp);
 
 # If the data are measured intensities, the plan first converts them into line integrals. To show
 # this, we simulate intensities. The values of the phantom are relative, so we multiply them by 0.02
@@ -77,7 +80,7 @@ x_ramp = reconstruct("fdk", data; image, window=:ramp);
 
 intensities = 1.0f4 .* exp.(-0.02f0 .* y)
 flat = fill(1.0f4, 112, 64)
-x_intensities = reconstruct("fdk", CTScan(intensities, geometry; kind=Intensities(), flatfield=flat); image)
+x_intensities = reconstruct("fdk", CTScan(intensities, geometry; kind=Intensities(), flatfield=flat); grid...)
 maximum(abs, parent(x_intensities) ./ 0.02f0 .- parent(x))
 
 # ## Next steps

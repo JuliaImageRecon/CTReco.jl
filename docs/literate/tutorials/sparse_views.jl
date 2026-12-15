@@ -17,7 +17,8 @@ nothing #hide
 # as fine. The parallel-beam scan covers half a turn with 192 cells of 1 mm. We compare a sparse
 # scan with 30 views, 6° apart, to a complete scan with 180 views.
 
-image = GridGeometry((128, 128); center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))
@@ -44,11 +45,11 @@ nothing #hide
 # - `"iterative"` with 200 iterations of FISTA, a positivity constraint and the total variation
 #   penalty `TV(λ)`, which adds `λ` times the sum of the jumps between neighboring pixels.
 
-x_complete = reconstruct("fbp", complete; image)
-x_fbp = reconstruct("fbp", sparse; image)
-x_cgnr = reconstruct("iterative", sparse; image, iterations=20)
-x_sart = reconstruct("sart", sparse; image, iterations=10, constraints=[PositiveProjection()])
-x_tv = reconstruct("iterative", sparse; image, solver=FISTASpec, iterations=200, penalties=[TV(0.005)],
+x_complete = reconstruct("fbp", complete; grid...)
+x_fbp = reconstruct("fbp", sparse; grid...)
+x_cgnr = reconstruct("iterative", sparse; grid..., iterations=20)
+x_sart = reconstruct("sart", sparse; grid..., iterations=10, constraints=[PositiveProjection()])
+x_tv = reconstruct("iterative", sparse; grid..., solver=FISTASpec, iterations=200, penalties=[TV(0.005)],
                    constraints=[PositiveProjection()]);
 
 # The images are shown in a gray scale from 0 to 0.4. The titles show the relative error and the

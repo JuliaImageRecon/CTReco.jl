@@ -46,6 +46,15 @@ the steps in a new way.
 
 A plan describes an algorithm whose parameters do not all have values yet. It can be stored as a
 TOML file. The plans of CTReco contain the structure of the reconstructions and a few preset values.
-For example, `"sart"` selects OS-SART with one subset per view. Parameters that depend on the data,
-such as the image grid, are set when the plan is used
+For example, `"sart"` selects OS-SART with one subset per view. Parameters without a
+default, such as the number of voxels, are set when the plan is used
 ([Configure a Reconstruction with Plans](@ref)).
+
+## What depends on the scan
+
+An algorithm can reconstruct many scans. Its parameters are the choices of the user, and they are the
+same for every scan. Whatever is left open is derived from each scan anew when it is reconstructed,
+for example the extent of the image and the element type. The algorithm does not remember these
+values, so the result does not depend on the scans that were reconstructed before. If a value cannot
+be derived, the reconstruction stops with an error that names what is missing. For example, the
+extent of the image has no default for a helical scan.

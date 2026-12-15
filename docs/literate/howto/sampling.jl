@@ -19,7 +19,8 @@ nothing #hide
 # averages over its area. To simulate this, the data average 16 rays per cell through the phantom on
 # a grid twice as fine:
 
-image = GridGeometry((128, 128); spacing=(0.5, 0.5), center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(0.5, 0.5))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.25, 0.25), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(64, 64))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))
@@ -42,8 +43,8 @@ nothing #hide
 # then with four. `RegularPoints(4, 1)` divides each cell into four subcells and places a ray at the
 # center of each one. In 2D, all rays stay in the plane of the image:
 
-x_one = reconstruct("sart", data; image, iterations=10, constraints=[PositiveProjection()])
-x_four = reconstruct("sart", data; image, iterations=10, constraints=[PositiveProjection()],
+x_one = reconstruct("sart", data; grid..., iterations=10, constraints=[PositiveProjection()])
+x_four = reconstruct("sart", data; grid..., iterations=10, constraints=[PositiveProjection()],
                      detector=DetectorSampling(RegularPoints(4, 1)));
 
 # The images are shown in a gray scale from 0 to 0.4. The titles show the relative error and the

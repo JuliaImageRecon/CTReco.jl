@@ -26,10 +26,12 @@ ellipsoids = ellipsoid(ellipsoid_parameters(; fovs=(64, 64, 48)))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), axiscoords(grid, 3), ellipsoids, 2))
 nothing #hide
 
-# The image is reconstructed on a grid of 1 mm. The data are simulated on a grid twice as fine, so
+# The image is reconstructed on voxels of 1 mm. `grid` holds the parameters that choose them
+# ([Choose the Image Grid](@ref)), and `image` is the same grid for the phantom. The data are simulated on a grid twice as fine, so
 # that the iterative reconstruction does not use the same model as the simulation:
 
-image = GridGeometry((64, 64, 48); center=(0, 0, 0))
+grid = (; reconSize=(64, 64, 48), spacing=(1, 1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0, 0))
 fine = GridGeometry((128, 128, 96); spacing=(0.5, 0.5, 0.5), center=(0, 0, 0))
 y = JosephProjector(fine, geometry) * voxelized(fine)
 data = CTScan(y, geometry)
@@ -51,8 +53,8 @@ nothing #hide
 # constraint keeps the image positive. [Analytic or Iterative?](@ref) compares the two kinds of
 # methods.
 
-x_fdk = reconstruct("fdk", data; image)
-x_ossart = reconstruct("ossart", data; image, iterations=10, constraints=[PositiveProjection()]);
+x_fdk = reconstruct("fdk", data; grid...)
+x_ossart = reconstruct("ossart", data; grid..., iterations=10, constraints=[PositiveProjection()]);
 
 # The figure shows the axial slice through the middle and the sagittal slice through the axis. The
 # gray scale from 0.95 to 1.05 makes the small contrasts inside the skull visible. The titles show

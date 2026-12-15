@@ -46,6 +46,7 @@ makedocs(;
       ],
       "Reconstruction" => [
         "Configure a Reconstruction with Plans" => "generated/howto/plans.md",
+        "Choose the Image Grid" => "generated/howto/grid.md",
         "Reconstruct with FDK" => "generated/howto/fdk.md",
         "Use Ordered Subsets" => "generated/howto/subsets.md",
         "Sample the Detector Cells" => "generated/howto/sampling.md",
@@ -60,6 +61,7 @@ makedocs(;
     "Explanation" => [
       "Package Architecture" => "explanation/architecture.md",
       "What a CT Scanner Measures" => "generated/explanation/measurement.md",
+      "Image Grid and Coordinate Spaces" => "generated/explanation/spaces.md",
       "Analytic or Iterative?" => "explanation/choosing.md",
       "Filtered Back Projection" => "generated/explanation/fbp.md",
       "Reconstruction as an Inverse Problem" => "explanation/inverse_problem.md",

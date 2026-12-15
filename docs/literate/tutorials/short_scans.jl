@@ -21,7 +21,8 @@ nothing #hide
 # source is 200 mm from the center. All lengths are in mm. The angle between the
 # central ray and the ray to the outermost cell is half the fan angle:
 
-image = GridGeometry((128, 128); center=(0, 0))
+grid = (; reconSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))
@@ -65,7 +66,7 @@ nothing #hide
 # its angle step. It requires a full turn and rejects the other two scans:
 
 try #hide
-  reconstruct("fdk", data[2][2]; image)
+  reconstruct("fdk", data[2][2]; grid...)
 catch err #hide
   showerror(stdout, err) #hide
 end #hide
@@ -89,8 +90,8 @@ nothing #hide
 # Parker weights need at least half a turn plus the fan angle. CTReco has no FDK weighting for a fan
 # beam over only half a turn, so we use FDK for the first two scans.
 
-x_full = reconstruct("fdk", data[1][2]; image)
-x_short = reconstruct("fdk", data[2][2]; image, redundancy=ParkerWeights());
+x_full = reconstruct("fdk", data[1][2]; grid...)
+x_short = reconstruct("fdk", data[2][2]; grid..., redundancy=ParkerWeights());
 
 # ## Reconstructing without weights
 #
@@ -98,7 +99,7 @@ x_short = reconstruct("fdk", data[2][2]; image, redundancy=ParkerWeights());
 # twice adds two equations to this fit, and no weights are needed. We reconstruct all three scans
 # with 10 passes of OS-SART with 10 subsets of the views and a positivity constraint:
 
-x_ossart = [reconstruct("ossart", d; image, iterations=10, constraints=[PositiveProjection()]) for (_, d) in data];
+x_ossart = [reconstruct("ossart", d; grid..., iterations=10, constraints=[PositiveProjection()]) for (_, d) in data];
 
 # The reconstructions are shown in a gray scale from 0 to 0.4, in which the soft tissue is visible.
 # The titles show the relative error and the structural similarity (SSIM) of the image as shown
