@@ -34,8 +34,8 @@ viewsubsets(subsets::Symbol, nviews::Integer) =
   throw(ArgumentError("subsets are a number or :views, got :$subsets"))
 
 """
-    ctproblem(image, geometry, y; projector=JosephProjector, subsets=1, imagemask=nothing, arrayType=Array,
-              launch=nothing, penalties=(), constraints=())
+    ctproblem(image, geometry, y; projector=JosephProjector, detector=nothing, subsets=1, imagemask=nothing,
+              arrayType=Array, launch=nothing, penalties=(), constraints=())
 
 The problem `min ||A x - y||^2 + penalties(x)` subject to the constraints, as a `TomographicProblem`
 of Tomograph.jl: `A` is the projector from the image grid `image`, a `GridGeometry`, to `geometry`,
@@ -44,34 +44,37 @@ floating-point type of `y`, and the result of `solve` is a `Tomogram` on `image`
 
 `projector` is the type of the projector (`JosephProjector`, `SiddonProjector`,
 `DistanceDrivenProjector` or `VoxelDrivenProjector`), `imagemask` and `launch` are its keywords, and
-`arrayType` selects the device of the projector and the data. `penalties` and `constraints` are those
+`arrayType` selects the device of the projector and the data. `detector`, a `DetectorSampling` of
+CTOperators.jl, traces several rays per detector cell and averages their line integrals (`sampled`);
+`nothing` traces one ray per cell. `penalties` and `constraints` are those
 of `TomographicProblem`.
 
 With `subsets` greater than 1 (see [`viewsubsets`](@ref)), `A` is a `RowBlockOp` of
 LinearOperatorCollection.jl with a projector per subset, whose blocks the solvers of ordered subsets
 (`OSSARTSpec`) visit one after another; the data are reordered to match, the views of the first
-subset first. With one subset, `A` is the projector, and its normal operator projects and back
-projects in one pass over the rays.
+subset first. The subsets are taken from the operator of all views, so a sampling with random
+positions places the rays of a view as in the full scan. With one subset, `A` is the projector, and
+its normal operator projects and back projects in one pass over the rays.
 
 ```julia
 problem = ctproblem(image, geometry, y; subsets=10, constraints=[PositiveProjection()])
 x = solve(problem, OSSARTSpec(; iterations=5))
 ```
 """
-function ctproblem(image::GridGeometry, geometry, y::AbstractArray; projector=JosephProjector, subsets=1,
-                   imagemask=nothing, arrayType=Array, launch=nothing, penalties=(), constraints=())
+function ctproblem(image::GridGeometry, geometry, y::AbstractArray; projector=JosephProjector, detector=nothing,
+                   subsets=1, imagemask=nothing, arrayType=Array, launch=nothing, penalties=(), constraints=())
   g = projection_geometry(geometry)
   length(y) == prod(datasize(g)) ||
     throw(DimensionMismatch("the data have $(length(y)) values, the geometry $(prod(datasize(g))) $(datasize(g))"))
   T = float(eltype(y))
   views = viewsubsets(subsets, nviews(g))
-  project(v) = projector(image, CTOperators.subset(g, v); imagemask, eltype=T, storage=arrayType, launch)
+  full = sampled(projector(image, g; imagemask, eltype=T, storage=arrayType, launch); detector)
   y = reshape(y, datasize(g))
   if length(views) == 1
-    A = project(only(views))
+    A = full
     term = DataTerm(; A, AHA=normalOperator(A), b=adapt(arrayType, vec(T.(y))))
   else
-    A = RowBlockOp([project(v) for v in views])
+    A = RowBlockOp([CTOperators.subset(full, v) for v in views])
     term = DataTerm(; A, b=adapt(arrayType, vec(T.(y[:, :, reduce(vcat, views)]))))
   end
   TomographicProblem(ImageDomain(image), term; penalties, constraints)

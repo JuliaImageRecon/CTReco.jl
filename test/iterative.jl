@@ -60,6 +60,33 @@ end
   @test first(LeastSquaresParameters()(algo)) == CGNRSpec()
 end
 
+@testitem "Iterative: detector sampling" tags = [:iterative] setup = [Blocks] begin
+  # the blocks of the subsets are the rows of the operator of all views: with random positions per
+  # view, the data of the sampled operator are matched by every subset (sampling the subsets
+  # instead would number their views anew and place the rays elsewhere)
+  for (projector, detector) in ((JosephProjector, DetectorSampling(JitteredPoints(2, 1; seed=4))),
+                                (SiddonProjector, DetectorSampling(RegularPoints(3, 1); weights=GaussianWeights(0.5))),
+                                (VoxelDrivenProjector, DetectorSampling(RegularPoints(2, 1))))
+    ys = sampled(projector(image, g); detector) * truth
+    for subsets in (1, 4, :views)
+      term = ctproblem(image, g, ys; projector, detector, subsets).data
+      @test term.A * vec(truth) ≈ term.b
+    end
+  end
+  @test ctproblem(image, g, y; detector=DetectorSampling(RegularPoints(2, 1))).data.A isa JosephProjector
+  @test ctproblem(image, g, y; projector=VoxelDrivenProjector,
+                  detector=DetectorSampling(RegularPoints(2, 1))).data.A isa SampleSum
+  @test_throws ArgumentError ctproblem(image, g, y; projector=DistanceDrivenProjector,
+                                       detector=DetectorSampling(RegularPoints(2, 1)))
+  # as a parameter of the plans: data of cells with 4 rays, reconstructed with the same model
+  # (measured 0.040; 0.071 with one ray per cell)
+  detector = DetectorSampling(RegularPoints(4, 1))
+  cells = CTScan(sampled(JosephProjector(image, g); detector) * truth, g)
+  x = reconstruct("sart", cells; image, detector, constraints=[PositiveProjection()])
+  @test relerror(x) < 0.05
+  @test build(ctreco_plan("ossart"; image, detector)).parameter.projection.detector == detector
+end
+
 @testitem "Iterative: cone beam from intensities" tags = [:iterative] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 41)[1:40], dso=60, dsd=100, nu=32, nv=16, du=1.5)
   image = GridGeometry((16, 16, 8); spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
@@ -80,5 +107,10 @@ end
     x = reconstruct(name, data; image, arrayType)
     @test parent(x) isa Array{Float32}
     @test parent(x) ≈ reference rtol = 1e-4
+  end
+  detector = DetectorSampling(JitteredPoints(2, 1; seed=4))
+  for arrayType in arrayTypes
+    reference = parent(reconstruct("ossart", data; image, detector))
+    @test parent(reconstruct("ossart", data; image, detector, arrayType)) ≈ reference rtol = 1e-4
   end
 end

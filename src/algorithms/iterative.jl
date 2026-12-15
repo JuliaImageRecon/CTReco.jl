@@ -1,17 +1,19 @@
 # Iterative reconstruction: the least-squares problem of CTReco.Iterative, solved with Tomograph.jl.
 
 """
-    ProjectorParameters(; image, projector=JosephProjector, imagemask=nothing, subsets=1, arrayType=Array,
-                        launch=nothing)
+    ProjectorParameters(; image, projector=JosephProjector, detector=nothing, imagemask=nothing, subsets=1,
+                        arrayType=Array, launch=nothing)
 
 The forward operator of an [`IterativeReconstruction`](@ref): the keywords of [`ctproblem`](@ref).
 `image` is the grid of the image, a `GridGeometry`, `projector` the type of the projector of
-CTOperators.jl, `subsets` the number of ordered subsets of the views or `:views` for a subset per
-view, and `arrayType` the array type that selects the device.
+CTOperators.jl, `detector` a `DetectorSampling` for several rays per detector cell, `subsets` the
+number of ordered subsets of the views or `:views` for a subset per view, and `arrayType` the array
+type that selects the device.
 """
-@parameter struct ProjectorParameters{G<:GridGeometry,O,M,AT,L} <: AbstractCTRecoParameters
+@parameter struct ProjectorParameters{G<:GridGeometry,O,D,M,AT,L} <: AbstractCTRecoParameters
   image::G
   projector::Type{O} = JosephProjector
+  detector::D = nothing
   imagemask::M = nothing
   subsets::Union{Int,Symbol} = 1
   arrayType::Type{AT} = Array
@@ -28,8 +30,8 @@ function (params::ProjectorParameters)(::Type{<:AbstractCTRecoAlgorithm}, data::
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("the projector takes line integrals, the data are $(nameof(typeof(kind)))"))
-  ctproblem(params.image, scangeometry(data), projections(data); params.projector, params.imagemask,
-            params.subsets, params.arrayType, params.launch, penalties, constraints)
+  ctproblem(params.image, scangeometry(data), projections(data); params.projector, params.detector,
+            params.imagemask, params.subsets, params.arrayType, params.launch, penalties, constraints)
 end
 
 """

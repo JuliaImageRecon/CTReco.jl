@@ -98,7 +98,7 @@ subtracted: for data without a flat field, such as simulated counts.
 @parameter struct ConstantFlatField <: AbstractFlatFieldParameters
   value::Float64
 end
-(params::ConstantFlatField)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, dark) = @. eltype(dark)(params.value) - dark
+(params::ConstantFlatField)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, dark) = eltype(dark)(params.value) .- dark
 
 # --- The drift of the tube -----------------------------------------------------------------------
 

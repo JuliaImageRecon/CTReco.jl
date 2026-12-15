@@ -66,6 +66,9 @@ end
   data = CTScan(1000 .* exp.(-y), g; kind=Intensities())
   @test parent(reconstruct("fbp", data; image, flat=ConstantFlatField(1000.0))) ≈ reference
   @test_throws ArgumentError reconstruct("fbp", data; image)
+  # a constant flat field with the dark field of the data
+  data = CTScan(intensities, g; kind=Intensities(), darkfield=dark)
+  @test parent(reconstruct("fbp", data; image, flat=ConstantFlatField(1010.0))) ≈ reference
   # a tube output that drifts from view to view, seen by the columns at the edge of the detector,
   # where the object has no attenuation
   edge = copy(y)
