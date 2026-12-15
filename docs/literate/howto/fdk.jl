@@ -3,9 +3,10 @@
 # FDK (Feldkamp, Davis & Kress 1984) reconstructs a circular cone-beam scan in one pass, without
 # iterations: weight the data, filter each detector row with a ramp filter, back project. For
 # parallel beams the same steps are filtered back projection (FBP); [Filtered Back Projection](@ref)
-# explains why they recover the image. This guide reconstructs a 3D Shepp-Logan phantom with
-# [`FDK`](@ref), compares the windows of the filter, reconstructs a short scan, and uses the result as
-# the start image of an iterative method.
+# explains why they recover the image. This guide uses [`FDK`](@ref) directly and through the plan
+# `"fdk"`, compares the windows of the filter, lists what FDK requires of a scan, and uses the
+# result as the start image of an iterative method. [Circular Cone Beam](@ref) and
+# [Short Scans](@ref) compare FDK with iterative reconstructions.
 
 using CTReco, ImagePhantoms, RegularizedLeastSquares, LinearOperatorCollection, CairoMakie, LinearAlgebra
 using Tomograms: axiscoords
@@ -27,8 +28,10 @@ y = op * x_true;
 
 # ## Reconstruction
 #
-# `FDK(image, geometry)` prepares the filter, the FFT plans and the buffers; applied to the data it
-# returns the image. The plan can be reused for further data of the same scan.
+# The plan `"fdk"` reconstructs measured data, with the keywords below as parameters:
+# `reconstruct("fdk", CTScan(y, geometry); image, window=:ramp)`. Without the data interface,
+# `FDK(image, geometry)` prepares the filter, the FFT plans and the buffers; applied to line integrals
+# it returns the image. It can be reused for further data of the same scan.
 # `CTReco.fdk(image, geometry, y)` (public, not exported) does both in one call.
 
 plan = FDK(image, geometry)
@@ -51,12 +54,12 @@ nothing #hide
 # ![Axial and sagittal slices of the phantom and the FDK reconstruction](fdk_slices.png)
 
 # The axial slice shows a faint pattern of streaks from the finite number of views. The sagittal
-# slice deviates more from the phantom towards its top and bottom: away from the plane of the orbit,
+# slice deviates more from the phantom toward its top and bottom: away from the plane of the orbit,
 # FDK is an approximation (Feldkamp et al. 1984).
 #
 # ## Windows
 #
-# A window lowers the ramp filter towards high frequencies: the keyword `window` takes `:ramp`
+# A window lowers the ramp filter toward high frequencies: the keyword `window` takes `:ramp`
 # (no window), `:hann` (the default), `:hamming`, `:cosine`, `:shepplogan` or a function `w(f)` of
 # the frequency `f` as a fraction of the cutoff (`0 ≤ f ≤ 1`), and `cutoff` the highest frequency
 # passed, as a fraction of the Nyquist frequency of the cells ([Write FDK Windows and
@@ -84,38 +87,9 @@ nothing #hide
 #
 # ## Short scans
 #
-# A full turn measures every line twice, from opposite sides. Half a turn plus the fan angle (the
-# angle between the outermost rays of a view) measures every line at least once; the lines measured
-# twice need weights that add up to 1, [`ParkerWeights`](@ref) (Parker 1982), keyword `redundancy`.
-# The default, [`FullScan`](@ref), rejects such a scan with an `ArgumentError`. Here half the fan
-# angle is that of the outermost cell centers, 111 mm from the center of the detector at 400 mm from
-# the source:
-
-fan = atan(111 / 400)
-short = circular_cone_beam(; angles=range(0, pi + 2fan, 121), dso=200, dsd=400, nu=112, nv=64, du=2.0)
-y_short = JosephProjector(image, short) * x_true
-x_short = CTReco.fdk(image, short, y_short; redundancy=ParkerWeights());
-
-# The weights of the middle row of the detector, for every cell and view: the first views count
-# little for the cells on one side of the detector, the last views for those on the other side, and
-# the weights fall to 0 at the first and the last view.
-
-w, _ = CTReco.redundancy_weights(ParkerWeights(), CTReco.circular_scan(short), short) #hide
-weights = [CTReco.redundancy_weight(w, short, iu, 32, k) for iu in 1:112, k in 1:121] #hide
-fig = Figure(size=(800, 300)) #hide
-ax = Axis(fig[1, 1]; xlabel="view", ylabel="cell (u)") #hide
-hm = heatmap!(ax, 1:121, 1:112, permutedims(weights); colormap=:grays, colorrange=(0, 1)) #hide
-Colorbar(fig[1, 2], hm; label="weight") #hide
-save("fdk_parker.png", fig) #hide
-nothing #hide
-# ![Parker weights of the middle detector row](fdk_parker.png)
-
-# The relative errors of the short scan and of the full scan (both with the Hann window):
-
-[(scan=name, views=n, error=round(norm(x - x_true) / norm(x_true); sigdigits=3))
- for (name, n, x) in (("short", 121, x_short), ("full", 180, x_fdk))]
-
-
+# A scan of less than a full turn needs [`ParkerWeights`](@ref) as `redundancy`, which weight the
+# lines measured twice; [Short Scans](@ref) shows them.
+#
 # ## Start image for an iterative method
 #
 # An iterative method starts from an image, for example zero or the FDK image. With CGNR from
@@ -170,8 +144,8 @@ nothing #hide
 # a geometry of this package, `fdk(image, geometry, y)`.
 #
 # The back projection is that of the `VoxelDrivenProjector` of CTOperators.jl, with the weights of
-# FDK; on a GPU, pass `storage` as for the projectors (see
-# [Run on a GPU](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/howto/gpu/) of CTOperators).
+# FDK; on a GPU, pass `storage` as for the projectors, or `arrayType` to the plan (see
+# [Run a Reconstruction on the GPU](@ref)).
 #
 # References:
 #

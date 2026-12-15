@@ -31,18 +31,46 @@ makedocs(;
   pages=[
     "Home" => "index.md",
     "Getting Started" => "generated/examples/getting_started.md",
+    "Tutorials" => [
+      "Circular Cone Beam" => "generated/tutorials/cone_beam.md",
+      "Short Scans" => "generated/tutorials/short_scans.md",
+      "Helical Scans" => "generated/tutorials/helical.md",
+      "Sparse Views" => "generated/tutorials/sparse_views.md",
+      "From Raw Intensities" => "generated/tutorials/raw_intensities.md",
+    ],
     "How-To Guides" => [
-      "Reconstruct with FDK" => "generated/howto/fdk.md",
-      "Write FDK Windows and Weights" => "generated/howto/write_fdk.md",
+      "Data" => [
+        "Create Data from Arrays" => "generated/howto/data.md",
+        "Implement the Data Interface" => "generated/howto/own_data.md",
+        "Correct Dark Field, Flat Field and Drift" => "generated/howto/preprocessing.md",
+      ],
+      "Reconstruction" => [
+        "Configure a Reconstruction with Plans" => "generated/howto/plans.md",
+        "Reconstruct with FDK" => "generated/howto/fdk.md",
+        "Use Ordered Subsets" => "generated/howto/subsets.md",
+        "Sample the Detector Cells" => "generated/howto/sampling.md",
+        "Run a Reconstruction on the GPU" => "generated/howto/gpu.md",
+      ],
+      "Custom Components" => [
+        "Add Parameters of Your Own" => "generated/howto/own_parameters.md",
+        "Write FDK Windows and Weights" => "generated/howto/write_fdk.md",
+      ],
     ],
     "Explanation" => [
+      "Package Architecture" => "explanation/architecture.md",
+      "What a CT Scanner Measures" => "generated/explanation/measurement.md",
+      "Analytic or Iterative?" => "explanation/choosing.md",
       "Filtered Back Projection" => "generated/explanation/fbp.md",
+      "Reconstruction as an Inverse Problem" => "explanation/inverse_problem.md",
     ],
     "Reference" => [
-      "Data" => "reference/data.md",
-      "Reconstruction Plans" => "reference/plans.md",
-      "FDK" => "reference/fdk.md",
-      "Iterative Problem" => "reference/iterative.md",
+      "Reconstruction Parameters" => "reference/parameters.md",
+      "API" => [
+        "Data" => "reference/data.md",
+        "Reconstruction Plans" => "reference/plans.md",
+        "FDK" => "reference/fdk.md",
+        "Iterative Problem" => "reference/iterative.md",
+      ],
     ],
   ],
 )

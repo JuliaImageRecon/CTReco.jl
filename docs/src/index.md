@@ -36,21 +36,48 @@ size(x), maximum(x)
 - **Analytic reconstruction**: FDK for circular cone-beam scans, with flat or curved detectors, and
   filtered back projection for parallel beams, with the common windows of the ramp filter, Parker
   weights for short scans, and windows and weightings of your own.
-- **Any device**: the reconstructions run on the CPU and on GPUs, through the projectors of
-  CTOperators.jl.
+- **Iterative reconstruction**: least squares with penalties such as total variation and
+  constraints such as positivity, solved with SIRT, SART, OS-SART, CGNR, FISTA, ADMM and more, for
+  any scan geometry: helical scans, tomosynthesis, sparse views.
+- **Preprocessing**: raw intensities to line integrals, with exchangeable corrections of the
+  detector offset, the gain of the cells and the drift of the tube.
+- **Models of the measurement**: the projectors of CTOperators.jl (Siddon, Joseph, distance driven,
+  voxel driven), with several rays per detector cell.
+- **Any device**: the reconstructions run on the CPU and on GPUs.
 - **Data from anywhere**: the reconstructions take any data that implements
   [`AbstractCTData`](@ref).
 - **Reconstruction plans**: reconstructions are stored, loaded and changed as plans of
-  AbstractImageReconstruction.jl.
+  AbstractImageReconstruction.jl, configured like those of MRIReco.jl.
 
 ## Where to Go Next
 
 - [Getting Started](@ref) reconstructs a phantom step by step.
-- The how-to guides show [FDK](@ref "Reconstruct with FDK") and [windows and weightings of your
-  own](@ref "Write FDK Windows and Weights"); the explanation shows why
-  [filtered back projection](@ref "Filtered Back Projection") recovers the image.
-- The reference lists the [data interface](reference/data.md), the [plans](reference/plans.md) and
-  [FDK](reference/fdk.md).
+- The tutorials reconstruct one kind of scan each and compare the methods: a
+  [circular cone beam](@ref "Circular Cone Beam"), [short scans](@ref "Short Scans"),
+  [helical scans](@ref "Helical Scans"), [sparse views](@ref "Sparse Views"), and data
+  [from raw intensities](@ref "From Raw Intensities").
+- The how-to guides show how to [create data](@ref "Create Data from Arrays") or
+  [implement the data interface](@ref "Implement the Data Interface"),
+  [correct the raw data](@ref "Correct Dark Field, Flat Field and Drift"),
+  [configure reconstructions with plans](@ref "Configure a Reconstruction with Plans"),
+  [reconstruct with FDK](@ref "Reconstruct with FDK"),
+  [use ordered subsets](@ref "Use Ordered Subsets"),
+  [sample the detector cells](@ref "Sample the Detector Cells"),
+  [run on a GPU](@ref "Run a Reconstruction on the GPU"), and add
+  [parameters](@ref "Add Parameters of Your Own") or
+  [FDK windows and weights](@ref "Write FDK Windows and Weights") of your own.
+- The explanation pages describe the [architecture](@ref "Package Architecture"),
+  [what a CT scanner measures](@ref "What a CT Scanner Measures"), when to reconstruct
+  [analytically or iteratively](@ref "Analytic or Iterative?"),
+  [filtered back projection](@ref "Filtered Back Projection") and
+  [reconstruction as an inverse problem](@ref "Reconstruction as an Inverse Problem").
+- The reference lists the [parameters](reference/parameters.md) of all plans, and the
+  [data interface](reference/data.md), the [plans](reference/plans.md), [FDK](reference/fdk.md) and
+  the [iterative problem](reference/iterative.md).
+- How scans are described, and the projectors themselves, are documented in
+  [CTOperators.jl](https://JuliaImageRecon.github.io/CTOperators.jl/dev/), for example the
+  [parameters of a scan](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/scan_parameters/)
+  and its [conventions](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/conventions/).
 
 ## Package
 

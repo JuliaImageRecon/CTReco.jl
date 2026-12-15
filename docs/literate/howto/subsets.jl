@@ -1,0 +1,76 @@
+# # Use Ordered Subsets
+#
+# Algebraic reconstruction techniques update the image from a part of the views at a time: an
+# ordered subset. With more subsets, each pass through the data makes more updates, and the image
+# converges in fewer passes; the cost of a pass stays that of one projection and back projection.
+# This guide sets the subsets of the iterative plans and compares the errors after each pass.
+
+using CTReco, ImagePhantoms
+using Tomograms: axiscoords
+include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
+nothing #hide
+
+# The Shepp-Logan phantom on 128 × 128 pixels, a parallel-beam scan with 180 views, data simulated
+# on a grid twice as fine:
+
+image = GridGeometry((128, 128); center=(0, 0))
+fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
+shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
+x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))
+geometry = parallel_beam(; angles=range(0, pi, 181)[1:180], nu=192, nv=1, du=1.0)
+data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine, 1), axiscoords(fine, 2), shepp, 2)),
+              geometry);
+
+# ## The plans
+#
+# The plans `"sirt"`, `"sart"` and `"ossart"` all solve with OS-SART (`OSSARTSpec` of Tomograph.jl)
+# and differ in the subsets:
+#
+# | plan | subsets | the method |
+# |:-----|:--------|:-----------|
+# | `"sirt"` | 1 | SIRT: all views at once |
+# | `"sart"` | `:views`, one per view | SART (Andersen & Kak 1984) |
+# | `"ossart"` | 10 | OS-SART |
+#
+# The keyword `subsets` sets any number, and `iterations` the passes through all subsets:
+
+x = reconstruct("ossart", data; image, subsets=20, iterations=3);
+
+# The subsets are the views `k`, `k + s`, `k + 2s`, ... for `s` subsets: each subset covers the
+# whole arc evenly, and successive subsets start at neighboring views.
+#
+# ## Fewer passes with more subsets
+#
+# The error after 1 to 10 passes, for several numbers of subsets, all with positive images:
+
+passes = 1:10
+counts = (1, 6, 30, 180)
+errors = Dict(s => [relerr(reconstruct("ossart", data; image, subsets=s, iterations=n,
+                                       constraints=[PositiveProjection()]), x_true) for n in passes]
+              for s in counts)
+fig = Figure(size=(600, 340)) #hide
+ax = Axis(fig[1, 1]; xlabel="passes", ylabel="relative error", yscale=log10) #hide
+for s in counts #hide
+  scatterlines!(ax, collect(passes), errors[s]; label=s == 1 ? "1 subset" : "$s subsets") #hide
+end #hide
+Legend(fig[1, 2], ax; framevisible=false) #hide
+save("subsets_errors.png", fig) #hide
+nothing #hide
+# ![The error after each pass for several numbers of subsets](subsets_errors.png)
+
+# One subset (SIRT) converges slowly, more subsets faster per pass. With one subset per view, the
+# error stops decreasing after a few passes, above that of 30 subsets: with many subsets, OS-SART
+# cycles near the solution instead of converging to it. The relaxation (`relaxation`, between 0 and
+# 2, smaller is more cautious) and the number of passes set how far it gets, also on noisy data,
+# where many subsets amplify the noise faster.
+#
+# ## Subsets with other solvers
+#
+# Other solvers, such as CGNR and FISTA, use all views in every iteration, and subsets bring them
+# nothing. Keep one subset for them: then the projector also computes its normal operator
+# (projection followed by back projection) in one pass over the rays, which CGNR uses.
+#
+# References:
+#
+# - A. H. Andersen, A. C. Kak, "Simultaneous algebraic reconstruction technique (SART): a superior
+#   implementation of the ART algorithm", Ultrasonic Imaging 6(1), 81–94, 1984.

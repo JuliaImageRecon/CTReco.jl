@@ -75,6 +75,8 @@ maximum(abs, parent(x_intensities) ./ 0.02f0 .- parent(x))
 
 # ## Next Steps
 #
-# - [Reconstruct with FDK](@ref) compares the windows, reconstructs short scans and starts an
-#   iterative method from the FDK image.
-# - [Filtered Back Projection](@ref) explains why filtering and back projecting recovers the image.
+# - [Circular Cone Beam](@ref) compares FDK with an iterative reconstruction of this scan, and the
+#   other tutorials reconstruct other kinds of scans.
+# - [From Raw Intensities](@ref) corrects measured intensities step by step.
+# - [Configure a Reconstruction with Plans](@ref) shows the plans and their parameters.
+# - [Analytic or Iterative?](@ref) explains when to use which.
