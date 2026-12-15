@@ -1,11 +1,12 @@
 # # Short Scans
 #
-# A full turn measures every line through the object twice, once from each side. Half a turn plus
-# the fan angle measures every line at least once: a short scan, faster and with less dose. This
+# In a full turn, every line through the object is measured twice, once from each side. The fan
+# angle is the angle between the outermost rays of a view. Half a turn plus the fan angle is enough
+# to measure every line at least once. Such a short scan is faster and needs less dose. This
 # tutorial reconstructs a slice from a full turn, a short scan and half a turn, with FDK and with an
-# iterative plan, and shows the weights that FDK needs for the lines measured twice.
+# iterative plan. It also shows the weights that FDK needs for the lines measured twice.
 #
-# The scanner is a fan beam with a curved detector.
+# The scanner uses a fan beam and a curved detector.
 
 using CTReco, ImagePhantoms
 using Tomograms: axiscoords
@@ -15,9 +16,10 @@ nothing #hide
 
 # ## Choosing how far to turn
 #
-# The Shepp-Logan phantom on 128 × 128 pixels of 1 mm, simulated on a grid twice as fine. One
-# detector row of 192 cells of 2 mm on an arc 400 mm from the source, the source 200 mm from the
-# center (lengths in mm). The outermost cells see the center at the half fan angle:
+# We use the Shepp-Logan phantom on 128 × 128 pixels of 1 mm and simulate the data on a grid twice
+# as fine. The detector is a single row of 192 cells of 2 mm on an arc 400 mm from the source. The
+# source is 200 mm from the center. All lengths are in mm. The angle between the
+# central ray and the ray to the outermost cell is half the fan angle:
 
 image = GridGeometry((128, 128); center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
@@ -28,25 +30,27 @@ dsd, nu, du = 400, 192, 2.0
 fan = (nu - 1) / 2 * du / dsd   # half the fan angle, in radians
 rad2deg(fan)
 
-# Three scans with views 1° apart: a full turn, a short scan of half a turn plus the fan angle, and
-# half a turn:
+# We compare three scans with views 1° apart. They cover a full turn, half a turn plus the fan angle
+# (a short scan) and half a turn:
 
 scan(arc) = circular_cone_beam(; angles=range(0, arc, round(Int, rad2deg(arc)) + 1), dso=200, dsd, nu, nv=1, du,
                                detector=:arc)
 scans = [("full turn", scan(2pi - deg2rad(1))), ("short scan", scan(pi + 2fan)), ("half turn", scan(pi))]
 data = [(name, CTScan(JosephProjector(fine, g) * x_fine, g)) for (name, g) in scans];
 
-# The scans from above: the source of every view (gray dots), and for the first view the source
-# (orange dot), some of its rays and the detector (blue). The gray square is the image.
+# The figure shows the scans from above. The gray dots are the source positions of all views. For
+# the first view, it also shows the source (orange dot), some of the rays and the detector (blue).
+# The gray square is the image.
 
 fig = topview_figure([(name, g) for (name, g) in scans], image; limits=(-270, 270, -270, 270)) #hide
 save("short_scans_orbits.png", fig) #hide
 nothing #hide
 # ![The three scans from above](short_scans_orbits.png)
 
-# The line integrals of the full turn, one column per view, and the same for the short scan. In the
-# full turn, the curves of the first half return in the second half, mirrored: the same lines, seen
-# from the other side. The short scan stops as soon as every line has been measured once.
+# The next figure shows the line integrals of the full turn and of the short scan, with one column
+# per view. In the full turn, the curves of the first half appear again in the second half, but
+# mirrored, because the same lines are measured from the other side. The short scan stops as soon as
+# every line has been measured once.
 
 fig = sinograms_figure([(name, "line integral", projections(d)) for (name, d) in data[1:2]]) #hide
 save("short_scans_sinograms.png", fig) #hide
@@ -55,9 +59,10 @@ nothing #hide
 
 # ## Weighting lines measured twice
 #
-# FDK back projects every line once, so a line measured twice must count half each time. The
-# keyword `redundancy` sets how: [`FullScan`](@ref), the default, gives every view half its angle
-# step; it requires a full turn and rejects the others:
+# FDK back projects every measurement. A line that is measured twice would count twice, so each of its
+# two measurements must have half the weight, or other weights that add up to 1. The keyword
+# `redundancy` sets this weighting. The default, [`FullScan`](@ref), weights every view with half
+# its angle step. It requires a full turn and rejects the other two scans:
 
 try #hide
   reconstruct("fdk", data[2][2]; image)
@@ -66,8 +71,9 @@ catch err #hide
 end #hide
 
 # [`ParkerWeights`](@ref) (Parker 1982) weight the views of a short scan smoothly so that every line
-# counts once in total. Their weights for every cell and view: the first views count little for the
-# cells on one side of the detector, the last views for those on the other side.
+# counts once in total. The figure shows the weights for every cell and view. The first views have
+# small weights for the cells on one side of the detector, and the last views for those on the other
+# side.
 
 g_short = scans[2][2] #hide
 w, _ = CTReco.redundancy_weights(ParkerWeights(), CTReco.circular_scan(g_short), g_short) #hide
@@ -80,21 +86,23 @@ save("short_scans_parker.png", fig) #hide
 nothing #hide
 # ![Parker weights of the short scan](short_scans_parker.png)
 
-# They need at least half a turn plus the fan angle; for half a turn there is no FDK weighting.
+# Parker weights need at least half a turn plus the fan angle. CTReco has no FDK weighting for a fan
+# beam over only half a turn, so we use FDK for the first two scans.
 
 x_full = reconstruct("fdk", data[1][2]; image)
 x_short = reconstruct("fdk", data[2][2]; image, redundancy=ParkerWeights());
 
 # ## Reconstructing without weights
 #
-# An iterative reconstruction fits the image to the measured line integrals: a line measured twice
-# is just two equations, and no weights are needed. OS-SART with 10 subsets of the views, 10 passes,
-# positive images, for all three scans:
+# An iterative reconstruction fits the image to the measured line integrals. A line that is measured
+# twice adds two equations to this fit, and no weights are needed. We reconstruct all three scans
+# with 10 passes of OS-SART with 10 subsets of the views and a positivity constraint:
 
 x_ossart = [reconstruct("ossart", d; image, iterations=10, constraints=[PositiveProjection()]) for (_, d) in data];
 
-# The reconstructions in a gray scale from 0 to 0.4, where the soft tissue is visible, with the
-# relative error and the SSIM of the image as shown ([Reading the error](@ref) explains the two):
+# The reconstructions are shown in a gray scale from 0 to 0.4, in which the soft tissue is visible.
+# The titles show the relative error and the structural similarity (SSIM) of the image as shown
+# ([Reading the error](@ref) explains both):
 
 fig = images_figure([("FDK, full turn", x_full), ("FDK, short scan", x_short), ("phantom", x_true), #hide
                      [("OS-SART, $name", x) for ((name, _), x) in zip(scans, x_ossart)]...]; #hide
@@ -104,11 +112,11 @@ nothing #hide
 # ![FDK and OS-SART reconstructions of the three scans](short_scans_images.png)
 
 # With Parker weights, FDK reconstructs the short scan about as well as the full turn in this
-# example. OS-SART takes all three scans without weights. Half a turn misses some lines, which shows
-# at the right edge of the object.
+# example. OS-SART reconstructs all three scans without weights. Half a turn does not measure all
+# lines, and this causes errors at the right edge of the object.
 #
 # [Fan Beam with a Curved Detector](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/fan_beam/)
-# of CTOperators.jl builds these scans from the projectors.
+# of CTOperators.jl shows how to create such scans with the projectors.
 #
 # References:
 #

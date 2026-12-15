@@ -1,12 +1,13 @@
 # Reconstruction Parameters
 
-The parameters of the plans of CTReco, by step. Every parameter can be set by its name, in
-`reconstruct(name, data; kwargs...)` and in [`CTRecoPlan`](@ref), wherever it is in the steps;
-[Configure a Reconstruction with Plans](@ref) shows how. Parameters without a default must be set.
+This page lists the parameters of the plans of CTReco for each step. Every parameter can be set by
+its name, in `reconstruct(name, data; kwargs...)` and in [`CTRecoPlan`](@ref), regardless of the
+step it belongs to. [Configure a Reconstruction with Plans](@ref) shows how. Parameters without a
+default must be set.
 
 ## All plans: preprocessing
 
-[`LineIntegralParameters`](@ref), the step `preprocessing`; see
+These are the parameters of [`LineIntegralParameters`](@ref), the step `preprocessing`. See
 [Correct Dark Field, Flat Field and Drift](@ref).
 
 | name | default | meaning |
@@ -18,8 +19,8 @@ The parameters of the plans of CTReco, by step. Every parameter can be set by it
 
 ## `"fdk"`, `"fbp"`: the analytic reconstruction
 
-[`FDKParameters`](@ref), the step `reconstruction` of [`AnalyticParameters`](@ref); see
-[Reconstruct with FDK](@ref).
+These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` of
+[`AnalyticParameters`](@ref). See [Reconstruct with FDK](@ref).
 
 | name | default | meaning |
 |:-----|:--------|:--------|
@@ -33,9 +34,9 @@ The parameters of the plans of CTReco, by step. Every parameter can be set by it
 
 ## `"iterative"`, `"sirt"`, `"sart"`, `"ossart"`: the iterative reconstruction
 
-The projector: [`ProjectorParameters`](@ref), the step `projection` of [`IterativeParameters`](@ref);
-see [Reconstruction as an Inverse Problem](@ref). In `"sirt"`, `"sart"` and `"ossart"`,
-[`OrderedSubsetsParameters`](@ref) wrap it and add `subsets`.
+The projector is set by [`ProjectorParameters`](@ref), the step `projection` of
+[`IterativeParameters`](@ref). See [Reconstruction as an Inverse Problem](@ref). In `"sirt"`,
+`"sart"` and `"ossart"`, [`OrderedSubsetsParameters`](@ref) wrap it and add `subsets`.
 
 | name | default | meaning |
 |:-----|:--------|:--------|
@@ -47,8 +48,8 @@ see [Reconstruction as an Inverse Problem](@ref). In `"sirt"`, `"sart"` and `"os
 | `arrayType` | `Array` | the array type of the device |
 | `launch` | `nothing` | the launch of the projector (CTOperators.jl) |
 
-The solver: [`LeastSquaresSolverParameter`](@ref), the step `solverParams`, with
-[`RegularizationParameters`](@ref), the step `regParams`.
+The solver is set by [`LeastSquaresSolverParameter`](@ref), the step `solverParams`. It contains the
+step `regParams` with [`RegularizationParameters`](@ref).
 
 | name | default | meaning |
 |:-----|:--------|:--------|

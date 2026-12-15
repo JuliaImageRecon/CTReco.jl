@@ -1,17 +1,18 @@
 # # Use Ordered Subsets
 #
-# Algebraic reconstruction techniques update the image from a part of the views at a time: an
-# ordered subset. With more subsets, each pass through the data makes more updates, and the image
-# converges in fewer passes; the cost of a pass stays that of one projection and back projection.
-# This guide sets the subsets of the iterative plans and compares the errors after each pass.
+# Many algebraic reconstruction techniques update the image from a part of the views at a time, which
+# is called an ordered subset. With more subsets, each pass through the data updates the image more
+# often, and the image converges in fewer passes. The cost of a pass remains that of one projection
+# and one back projection. This guide shows how to set the number of subsets and compares the errors
+# after each pass.
 
 using CTReco, ImagePhantoms
 using Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
-# The Shepp-Logan phantom on 128 × 128 pixels, a parallel-beam scan with 180 views, data simulated
-# on a grid twice as fine:
+# The example uses the Shepp-Logan phantom on 128 × 128 pixels and a parallel-beam scan with 180
+# views. The data are simulated on a grid twice as fine:
 
 image = GridGeometry((128, 128); center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
@@ -23,8 +24,8 @@ data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine
 
 # ## Choosing SIRT, SART or OS-SART
 #
-# The plans `"sirt"`, `"sart"` and `"ossart"` all solve with OS-SART (`OSSARTSpec` of Tomograph.jl)
-# and differ in the subsets:
+# The plans `"sirt"`, `"sart"` and `"ossart"` all use the solver OS-SART (`OSSARTSpec` of
+# Tomograph.jl) and differ in the number of subsets:
 #
 # | plan | subsets | the method |
 # |:-----|:--------|:-----------|
@@ -32,16 +33,18 @@ data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine
 # | `"sart"` | `:views`, one per view | SART (Andersen & Kak 1984) |
 # | `"ossart"` | 10 | OS-SART |
 #
-# The keyword `subsets` sets any number, and `iterations` the passes through all subsets:
+# The keyword `subsets` sets the number of subsets, and `iterations` sets the number of passes
+# through all subsets:
 
 x = reconstruct("ossart", data; image, subsets=20, iterations=3);
 
-# The subsets are the views `k`, `k + s`, `k + 2s`, ... for `s` subsets: each subset covers the
-# whole arc evenly, and successive subsets start at neighboring views.
+# With `s` subsets, subset `k` contains the views `k`, `k + s`, `k + 2s`, and so on. Each subset
+# therefore covers the whole arc evenly, and successive subsets start at neighboring views.
 #
 # ## Comparing numbers of subsets
 #
-# The error after 1 to 10 passes, for several numbers of subsets, all with positive images:
+# We compute the error after 1 to 10 passes for several numbers of subsets, always with a positivity
+# constraint:
 
 passes = 1:10
 counts = (1, 6, 30, 180)
@@ -58,20 +61,22 @@ save("subsets_errors.png", fig) #hide
 nothing #hide
 # ![The error after each pass for several numbers of subsets](subsets_errors.png)
 
-# One subset (SIRT) converges slowly, more subsets faster per pass. With one subset per view, the
-# error stops decreasing after a few passes, above that of 30 subsets: with many subsets, OS-SART
-# cycles near the solution instead of converging to it. The relaxation (`relaxation`, between 0 and
-# 2, smaller is more cautious) and the number of passes set how far it gets, also on noisy data,
-# where many subsets amplify the noise faster.
+# With one subset (SIRT), the error decreases slowly, and with more subsets it decreases faster per
+# pass. With one subset per view, the error stops decreasing after a few passes and stays above that
+# of 30 subsets. With many subsets, OS-SART cycles near the solution instead of converging to it.
+# The relaxation (`relaxation`, between 0 and 2) scales the updates, and smaller values make them
+# more cautious. Together with the number of passes, it determines how close the image gets to the
+# solution. This also matters for noisy data, where many subsets amplify the noise faster.
 #
 # ## Using other solvers
 #
 # Other solvers, such as CGNR and FISTA, use all views in every iteration. The plan `"iterative"` is
-# for them: it has no subsets, and its projector computes projection and back projection in one pass
-# over the rays, which CGNR uses.
+# intended for these solvers and has no subsets. Its projector can compute projection and back
+# projection together in one pass over the rays, which CGNR uses.
 #
-# In the plans above, the step [`OrderedSubsetsParameters`](@ref) splits the projector. Without plans,
-# [`OrderedSubsets`](@ref) does the same for any projector, and [`CTProblem`](@ref) takes the result:
+# In the plans above, the step [`OrderedSubsetsParameters`](@ref) splits the projector. Without
+# plans, [`OrderedSubsets`](@ref) does the same for any projector, and the result can be passed to
+# [`CTProblem`](@ref):
 
 A = OrderedSubsets(JosephProjector(image, geometry), 20)
 problem = CTProblem(A, projections(data); constraints=[PositiveProjection()])

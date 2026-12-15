@@ -1,8 +1,9 @@
 # Reconstruction Plans
 
-Reconstructions are algorithms and parameters of
+The reconstructions are algorithms with parameters of
 [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
-The plans of CTReco, TOML files, give them names: `reconstruct("fdk", data; image)`.
+The plans of CTReco are TOML files that describe these algorithms, so that they can be called by
+name, for example `reconstruct("fdk", data; image)`.
 
 | Plan | Algorithm | Steps |
 |:-----|:----------|:------|
@@ -10,10 +11,10 @@ The plans of CTReco, TOML files, give them names: `reconstruct("fdk", data; imag
 | `"iterative"` | [`IterativeReconstruction`](@ref) | [`LineIntegralParameters`](@ref), [`ProjectorParameters`](@ref), [`LeastSquaresSolverParameter`](@ref) with [`RegularizationParameters`](@ref) |
 | `"sirt"`, `"sart"`, `"ossart"` | [`IterativeReconstruction`](@ref) | the same, with the projector in [`OrderedSubsetsParameters`](@ref) |
 
-`"fdk"` and `"fbp"` are the same plan, under the names of the method for cone beams and for parallel
-beams. `"iterative"` holds the steps with their defaults; `"sirt"`, `"sart"` and `"ossart"` choose
-OSSART with one subset, a subset per view and 10 subsets. Keywords set the parameters of all steps by
-name.
+`"fdk"` and `"fbp"` are the same plan. The method is called FDK for cone beams and filtered back
+projection (FBP) for parallel beams. `"iterative"` contains the steps with their defaults. `"sirt"`,
+`"sart"` and `"ossart"` select the solver OS-SART with one subset, one subset per view and 10
+subsets, respectively. The parameters of all steps can be set by name as keywords.
 
 ```@autodocs
 Modules = [CTReco]

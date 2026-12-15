@@ -7,14 +7,14 @@
 # p = -\log \frac{I - D}{F - D},
 # ```
 #
-# with the intensity `I`, the offset `D` of the detector and the intensity `F` without the object,
-# and then corrects the drift of the tube. Each part is a parameter of its own, set by name in any
-# plan. This guide lists the options; [From Raw Intensities](@ref) shows what each one corrects, and
-# [What a CT Scanner Measures](@ref) why.
+# where `I` is the measured intensity, `D` the offset of the detector and `F` the intensity without
+# the object. It then corrects the drift of the tube. Each part is a separate parameter that can be
+# set by name in any plan. This guide lists the options. [From Raw Intensities](@ref) shows the
+# effect of each correction, and [What a CT Scanner Measures](@ref) explains why they are needed.
 
 using CTReco
 
-# Data for the examples: a parallel-beam scan of nothing, with a dark and a flat field.
+# The examples use a parallel-beam scan without an object, with a dark and a flat field.
 
 geometry = parallel_beam(; angles=range(0, pi, 91)[1:90], nu=64, nv=1, du=1.0)
 image = GridGeometry((48, 48); center=(0, 0))
@@ -23,49 +23,54 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 
 
 # ## Subtracting the offset with `dark`
 #
-# - [`DarkField`](@ref)`()`, the default: the dark field of the data, or no offset if it has none.
-# - [`ConstantDarkField`](@ref)`(; value)`: a known offset of every cell.
-# - [`NoDarkField`](@ref)`()`: no offset, for detectors that subtract it themselves.
+# - [`DarkField`](@ref)`()`, the default, uses the dark field of the data, or no offset if the data
+#   have none.
+# - [`ConstantDarkField`](@ref)`(; value)` uses the same known offset for every cell.
+# - [`NoDarkField`](@ref)`()` uses no offset, for detectors that already subtract it.
 
 x = reconstruct("fbp", data; image, dark=ConstantDarkField(; value=100));
 
 # ## Normalizing with `flat`
 #
-# - [`FlatField`](@ref)`(; scale=1.0)`, the default: the flat field of the data. If the air scan was
-#   taken with another tube current or exposure time than the scan of the object, `scale` is their
-#   ratio, for example the current-time product (mAs) of the scan over that of the air scan.
-# - [`ConstantFlatField`](@ref)`(; value)`: the same intensity in every cell, as measured (before
-#   the offset is subtracted), for data without a flat field such as simulated counts.
+# - [`FlatField`](@ref)`(; scale=1.0)`, the default, uses the flat field of the data. If the flat
+#   field was measured with a different tube current or exposure time than the scan of the object,
+#   `scale` is their ratio, for example the current-time product (mAs) of the scan over that of the
+#   air scan.
+# - [`ConstantFlatField`](@ref)`(; value)` uses the same intensity for every cell, for data without
+#   a flat field such as simulated counts. `value` is the intensity as measured, before the offset
+#   is subtracted.
 
 x = reconstruct("fbp", data; image, flat=FlatField(; scale=0.5));
 
 # ## Correcting tube drift with `drift`
 #
-# - [`NoDriftCorrection`](@ref)`()`, the default.
-# - [`ReferenceCells`](@ref)`(; columns, rows=nothing)`: cells that the object never shadows, such
-#   as columns at the edges of the detector. Each view is divided by the mean transmitted fraction of
-#   these cells, which is 1 without drift.
+# - [`NoDriftCorrection`](@ref)`()`, the default, corrects nothing.
+# - [`ReferenceCells`](@ref)`(; columns, rows=nothing)` uses cells that the object never shadows,
+#   such as columns at the edges of the detector. Each view is divided by the mean transmitted
+#   fraction of these cells, which would be 1 without drift.
 
 x = reconstruct("fbp", data; image, drift=ReferenceCells(; columns=[1:4; 61:64]));
 
 # ## Limiting empty cells with `floor`
 #
-# A cell behind very dense material may count nothing, or less than the offset. Its transmitted
-# fraction `(I - D) / (F - D)` is then 0 or negative, and its logarithm undefined. Fractions below
-# `floor` (default `1e-6`, a line integral of about 13.8) are set to `floor`:
+# A cell behind very dense material may count no photons, and its signal can even be smaller than
+# the offset. Its transmitted fraction `(I - D) / (F - D)` is then 0 or negative, and its logarithm
+# is undefined. Fractions below `floor` are therefore set to `floor`. The default `1e-6` corresponds
+# to a line integral of about 13.8:
 
 x = reconstruct("fbp", data; image, floor=1e-4);
 
 # ## Inspecting the line integrals
 #
-# Data of [`LineIntegrals`](@ref) pass unchanged, whatever the parameters. To see the line integrals
-# that a reconstruction takes, apply the preprocessing step on its own; it returns a `CTScan`:
+# Data that are already [`LineIntegrals`](@ref) are not changed by the preprocessing. To inspect the
+# line integrals that a reconstruction uses, apply the preprocessing step separately. It returns a
+# `CTScan`:
 
 lines = LineIntegralParameters()(AnalyticReconstruction, data)
 extrema(projections(lines))
 
 # ## Writing your own correction
 #
-# Each part is an abstract type with a few subtypes, and a new subtype works in every plan:
-# [`AbstractDarkFieldParameters`](@ref), [`AbstractFlatFieldParameters`](@ref) and
-# [`AbstractDriftParameters`](@ref). [Add Parameters of Your Own](@ref) writes one.
+# Each part has an abstract type, and a new subtype can be used in every plan. The abstract types
+# are [`AbstractDarkFieldParameters`](@ref), [`AbstractFlatFieldParameters`](@ref) and
+# [`AbstractDriftParameters`](@ref). [Add Parameters of Your Own](@ref) shows an example.

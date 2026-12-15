@@ -1,9 +1,9 @@
 # # Add a Reconstruction Algorithm
 #
-# The plans of CTReco run either an analytic or an iterative reconstruction. An algorithm of your own
-# combines the steps in another way and is used like the built-in ones: by name, with parameters set
-# as keywords. This guide adds one that reconstructs with FDK first and improves the result with an
-# iterative solver.
+# The plans of CTReco run either an analytic or an iterative reconstruction. A custom algorithm can
+# combine the steps in another way. It is used like the built-in ones, by its name and with
+# parameters set as keywords. This guide adds an algorithm that first reconstructs with FDK and then
+# improves the result with an iterative solver.
 #
 # An algorithm consists of
 #
@@ -20,17 +20,18 @@ nothing #hide
 # ## Writing the algorithm
 #
 # Each field of the parameters is a step of CTReco: the preprocessing, the FDK reconstruction that
-# gives the start image, the projector and the solver. The abstract types let other steps of the same
-# kind take their place. `@parameter` and `@reconstruction` come from AbstractImageReconstruction.jl,
-# and `@reconstruction` defines `reconstruct` for the algorithm, which calls the parameters with the
-# type of the algorithm and the data.
+# computes the start image, the projector and the solver. Because the fields have abstract type
+# bounds, each step can be replaced by another one of the same kind. `@parameter` and
+# `@reconstruction` come from AbstractImageReconstruction.jl. `@reconstruction` also defines
+# `reconstruct` for the algorithm, which calls the parameters with the type of the algorithm and the
+# data.
 #
 # The method calls every step in the same way, with the type of the algorithm and the input of the
-# step. The data become line integrals, FDK reconstructs them, and [`CTProblem`](@ref) takes the FDK
-# image as the start image `x0`.
+# step. It converts the data to line integrals, reconstructs them with FDK and passes the FDK image
+# to [`CTProblem`](@ref) as the start image `x0`.
 #
-# The types are in a module, as they would be in a package, because plan files name types by their
-# module.
+# The types are defined in a module, as they would be in a package, because plan files refer to
+# types by their module.
 
 module StartedReconstructions
 
@@ -63,8 +64,8 @@ using .StartedReconstructions
 
 # ## Reconstructing with it
 #
-# A scan to try it on: the Shepp-Logan phantom on 128 × 128 pixels, a parallel beam with 180 views,
-# and data simulated on a grid twice as fine.
+# To test the algorithm, we use the Shepp-Logan phantom on 128 × 128 pixels and a parallel beam with
+# 180 views. The data are simulated on a grid twice as fine.
 
 image = GridGeometry((128, 128); center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
@@ -82,8 +83,9 @@ x = reconstruct(StartedReconstruction(parameter), data);
 
 # ## Calling it by name
 #
-# A plan file holds the structure of the algorithm: the type of each step with its module. The
-# parameters that are not in the file stay open or keep their defaults.
+# A plan file contains the structure of the algorithm, that is, the type of each step and its
+# module. Parameters that are not in the file keep their defaults or have to be set when the plan is
+# used.
 
 dir = mktempdir()
 write(joinpath(dir, "started.toml"), """
@@ -122,14 +124,15 @@ CTReco.addRecoPlanPath(dir)
 CTReco.addRecoPlanModule(StartedReconstructions)
 
 # The algorithm then works like the plans of CTReco. A keyword sets the parameter in every step that
-# has it: `image` sets the grid of FDK and that of the projector.
+# has it. Here, `image` sets the image grid of FDK and of the projector.
 
 x_started = reconstruct("started", data; image, iterations=3)
 x_fdk = reconstruct("fdk", data; image)
 x_zero = reconstruct("iterative", data; image, iterations=3);
 
-# FDK alone, 3 iterations of CGNR from zero and 3 iterations from the FDK image, in a gray scale from
-# 0 to 0.4, with the relative error and the SSIM of the image as shown ([Reading the error](@ref)):
+# We compare FDK alone, 3 iterations of CGNR from zero and 3 iterations of CGNR from the FDK image,
+# in a gray scale from 0 to 0.4. The titles show the relative error and the structural similarity
+# (SSIM) of the image as shown ([Reading the error](@ref)):
 
 fig = images_figure([("phantom", x_true), ("FDK", x_fdk), ("CGNR from zero", x_zero), ("CGNR from FDK", x_started)]; #hide
                     colorrange=(0, 0.4), truth=x_true) #hide
@@ -137,11 +140,11 @@ save("own_algorithm_images.png", fig) #hide
 nothing #hide
 # ![Reconstructions with FDK, CGNR from zero and CGNR from the FDK image](own_algorithm_images.png)
 
-# After 3 iterations, CGNR from zero is still blurred. From the FDK image it reaches the lowest error
-# of the three, while FDK alone has the highest SSIM.
+# After 3 iterations, CGNR from zero is still blurred. CGNR from the FDK image reaches the lowest
+# error of the three, while FDK alone has the highest SSIM.
 
 # ## Next steps
 #
-# - [Add Parameters of Your Own](@ref) replaces a single step and keeps the algorithm.
-# - [Reconstruction as an Inverse Problem](@ref) explains the problem and its solvers.
-# - [Configure a Reconstruction with Plans](@ref) shows what else plans can do.
+# - [Add Parameters of Your Own](@ref) shows how to replace a single step of an existing algorithm.
+# - [Reconstruction as an Inverse Problem](@ref) explains the optimization problem and its solvers.
+# - [Configure a Reconstruction with Plans](@ref) describes plans in more detail.

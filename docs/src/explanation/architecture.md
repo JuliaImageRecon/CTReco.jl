@@ -1,8 +1,7 @@
 # Package Architecture
 
-CTReco is the top of a stack of packages of
-[JuliaImageRecon](https://github.com/JuliaImageRecon), each with one task. This page describes the
-stack and the layout of CTReco itself.
+CTReco builds on several packages of [JuliaImageRecon](https://github.com/JuliaImageRecon). This
+page describes what each package does and how CTReco itself is organized.
 
 ## How the packages fit together
 
@@ -10,38 +9,43 @@ stack and the layout of CTReco itself.
 |:--------|:-----|
 | [Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl) | the image grid (`GridGeometry`) and the image with its grid (`Tomogram`) |
 | [CTOperators.jl](https://github.com/JuliaImageRecon/CTOperators.jl) | the geometries of CT scans and the projectors between images and line integrals, on CPUs and GPUs |
-| [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl) | the solvers and the penalties |
+| [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl) | the solvers, and the computations behind the penalties |
 | [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl) | inverse problems for any modality: a forward operator, data, penalties and constraints, solved on any device |
 | [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) | reconstruction algorithms with nested parameters, and plans that store them |
 | CTReco.jl | CT data, preprocessing, FDK, and the reconstructions as plans |
 
-CTOperators.jl knows nothing about reconstructions, and Tomograph.jl nothing about CT: CTReco brings
-them together. MRIReco.jl builds on Tomograph.jl and AbstractImageReconstruction.jl in the same way,
-so the reconstructions of both are configured alike.
+CTOperators.jl contains no reconstruction methods, and Tomograph.jl contains nothing specific to CT.
+CTReco combines the two. MRIReco.jl builds on Tomograph.jl and AbstractImageReconstruction.jl in the
+same way, so the reconstructions of both packages are configured alike.
 
 ## How CTReco is organized
 
-- **`CTData`**: the input. The interface [`AbstractCTData`](@ref) and the data in memory,
-  [`CTScan`](@ref). A file format becomes an input by implementing the interface
-  ([Implement the Data Interface](@ref)).
-- **`core`**: the methods, as modules of their own that work on geometries and arrays and do not use
-  AbstractImageReconstruction.jl:
-  - `CTReco.Analytic`: [`FDK`](@ref), the ramp filter and the redundancy weightings;
-  - `CTReco.Iterative`: [`CTProblem`](@ref), the least-squares problem of a projector for
-    Tomograph.jl, and [`OrderedSubsets`](@ref) of its views.
-- **`algorithms`**: the reconstructions on AbstractImageReconstruction.jl, which wrap the methods:
-  the preprocessing ([`LineIntegralParameters`](@ref)), [`AnalyticReconstruction`](@ref) and
-  [`IterativeReconstruction`](@ref) with their parameters, and the plans that name them.
+- **`CTData`** defines the input of the reconstructions: the interface [`AbstractCTData`](@ref) and
+  the type [`CTScan`](@ref) for data in memory. Data from a file format can be used by implementing
+  the interface ([Implement the Data Interface](@ref)).
+- **`core`** contains the reconstruction methods. They work on geometries and arrays and do not use
+  AbstractImageReconstruction.jl. There are two modules:
+  - `CTReco.Analytic` contains [`FDK`](@ref), the ramp filter and the redundancy weightings, which
+    account for lines that are measured more than once.
+  - `CTReco.Iterative` contains [`CTProblem`](@ref), which sets up the least-squares problem of a
+    projector for Tomograph.jl, and [`OrderedSubsets`](@ref), which splits the views of a projector
+    into subsets.
+- **`algorithms`** makes these methods available as reconstructions of
+  AbstractImageReconstruction.jl. It contains the preprocessing ([`LineIntegralParameters`](@ref)),
+  the algorithms [`AnalyticReconstruction`](@ref) and [`IterativeReconstruction`](@ref) with their
+  parameters, and the plans, which give them names.
 
-A reconstruction runs its steps in order: the preprocessing turns the data into line integrals, then
-the analytic step reconstructs them, or the projection step builds the projector and the solver
-step solves the problem. Each step is a parameter with an abstract supertype, which a type of your own can replace
-([Add Parameters of Your Own](@ref)), and [Add a Reconstruction Algorithm](@ref) combines the steps
-in a new way.
+A reconstruction runs its steps in order. The preprocessing first turns the data into line
+integrals. In an analytic reconstruction, the analytic step then computes the image. In an iterative
+reconstruction, the projection step builds the projector, and the solver step solves the problem.
+Each step is a parameter with an abstract supertype and can be replaced by a custom type
+([Add Parameters of Your Own](@ref)). [Add a Reconstruction Algorithm](@ref) shows how to combine
+the steps in a new way.
 
 ## What a plan stores
 
-A plan is an algorithm whose parameters are still open, stored as a TOML file. The plans of CTReco
-hold the structure of the reconstructions and a few preset values: `"sart"` sets one subset per view
-and OS-SART, for example. What depends on the data, such as the image grid, is set when the plan is
-used ([Configure a Reconstruction with Plans](@ref)).
+A plan describes an algorithm whose parameters do not all have values yet. It can be stored as a
+TOML file. The plans of CTReco contain the structure of the reconstructions and a few preset values.
+For example, `"sart"` selects OS-SART with one subset per view. Parameters that depend on the data,
+such as the image grid, are set when the plan is used
+([Configure a Reconstruction with Plans](@ref)).

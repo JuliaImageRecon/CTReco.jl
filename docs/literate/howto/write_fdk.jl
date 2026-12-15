@@ -1,17 +1,17 @@
 # # Write FDK Windows and Weights
 #
-# [`FDK`](@ref) takes the window of its ramp filter and the weighting of lines measured more than
-# once as keywords, and both accept your own: a window is any function of the frequency, a weighting
-# is an [`AbstractRedundancy`](@ref). This guide passes a window of its own, weights computed by
-# another package, and a weighting type of its own. [Reconstruct with FDK](@ref) shows the built-in
-# choices; [Filtered Back Projection](@ref) explains the filter.
+# The window of the ramp filter and the weighting of lines measured more than once are keywords of
+# [`FDK`](@ref), and both can be customized. A window is any function of the frequency, and a
+# weighting is an [`AbstractRedundancy`](@ref). This guide shows how to write a window, use weights
+# computed by another package, and define a new weighting type. [Reconstruct with FDK](@ref) shows
+# the built-in choices, and [Filtered Back Projection](@ref) explains the filter.
 
 using CTReco, ImagePhantoms, Sinograms, CairoMakie, LinearAlgebra, Random
 using Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 
-# The phantom and the scan of [Reconstruct with FDK](@ref): the 3D Shepp-Logan phantom in 64 × 64 × 48
-# voxels of 1 mm, 180 views over one turn with a flat detector.
+# We use the phantom and the scan of [Reconstruct with FDK](@ref), that is, the 3D Shepp-Logan
+# phantom in 64 × 64 × 48 voxels of 1 mm and 180 views over one turn with a flat detector.
 
 image = GridGeometry((64, 64, 48); center=(0, 0, 0))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), axiscoords(image, 3),
@@ -22,9 +22,10 @@ relative_error(x) = round(norm(x - x_true) / norm(x_true); sigdigits=3);
 
 # ## Writing a window
 #
-# The keyword `window` takes a function `w(f)` of the frequency `f` as a fraction of the cutoff
-# (`0 ≤ f ≤ 1`); the ramp is multiplied by `w(f)`, and frequencies above the cutoff are set to 0.
-# Any callable works, also a struct with parameters, here a Gaussian of a given width:
+# The keyword `window` accepts a function `w(f)` of the frequency `f` as a fraction of the cutoff
+# (`0 ≤ f ≤ 1`). The ramp is multiplied by `w(f)`, and frequencies above the cutoff are set to 0.
+# Any callable object can be used, for example a struct with parameters. Here we define a Gaussian
+# window of a given width:
 
 struct GaussianWindow
   width::Float64
@@ -35,7 +36,8 @@ x_gauss = CTReco.fdk(image, geometry, y; window=GaussianWindow(0.5))
 x_hann = CTReco.fdk(image, geometry, y; window=:hann)
 x_linear = CTReco.fdk(image, geometry, y; window=f -> 1 - f);
 
-# The windows over the frequency, and a profile through the axial slice in the middle, along `x`:
+# The figure shows the windows as functions of the frequency, and a profile through the middle axial
+# slice along `x`:
 
 fig = Figure(size=(800, 300)) #hide
 colors = Makie.wong_colors() #hide
@@ -56,17 +58,18 @@ save("write_fdk_windows.png", fig) #hide
 nothing #hide
 # ![Windows and a profile through the edge of the skull](write_fdk_windows.png)
 
-# The profile shows the left edge of the skull. The relative errors of the volume:
+# The profile shows the left edge of the skull. These are the relative errors of the volume:
 
 [(window=name, error=relative_error(x)) for (name, x) in (("Hann", x_hann), ("Gaussian, width 0.5", x_gauss), ("1 - f", x_linear))]
 
 # ## Passing weights as arrays
 #
-# [`ArrayRedundancy`](@ref) takes the weights as arrays: one per data element, of the data size or
-# with dimensions of length 1 for "the same for all", and one per view. Sinograms.jl computes Parker
-# weights for its short scans with `parker_weight`, of size `(ns, 1, na)`: one per detector column
-# and view, the same for all rows. Each view is weighted with its angle step. The geometry of
-# Sinograms.jl converts with `projection_geometry` of CTOperators.jl:
+# [`ArrayRedundancy`](@ref) uses weights given as two arrays. The first contains one weight per data
+# element. It has the data size, or length 1 in dimensions along which the weights do not change.
+# The second contains one weight per view. Sinograms.jl computes Parker weights for its short scans
+# with `parker_weight`. They have the size `(ns, 1, na)`, with one weight per detector column and
+# view that applies to all rows. Each view is weighted with its angle step. `projection_geometry` of
+# CTOperators.jl converts the geometry of Sinograms.jl:
 
 rg = CtFanFlat(:short; ns=112, nt=64, ds=2.0, dt=2.0, na=180, dsd=400.0, dod=200.0)
 sinograms_scan = projection_geometry(rg)
@@ -76,23 +79,30 @@ redundancy = ArrayRedundancy(parker_weight(rg), fill(angle_step, rg.na))
 x_sinograms = CTReco.fdk(image, sinograms_scan, y_sinograms; redundancy)
 (views=rg.na, error=relative_error(x_sinograms))
 
-# [`ParkerWeights`](@ref) rejects this scan: its views end one angle step before half a turn plus
-# the fan angle. Only the sizes of the arrays are checked.
+# [`ParkerWeights`](@ref) rejects this scan, because its views end one angle step before half a turn
+# plus the fan angle. `ArrayRedundancy` only checks the sizes of the arrays.
 #
 # ## Defining a weighting type
 #
 # A weighting that depends on the scan is a subtype of [`AbstractRedundancy`](@ref) with two
-# methods: [`redundancy_weights`](@ref CTReco.redundancy_weights)`(r, scan, geometry)` runs once
-# on the host, checks the scan and returns the object the kernel needs, and the weight of each view;
-# [`redundancy_weight`](@ref CTReco.redundancy_weight)`(weight, geometry, iu, iv, k)` runs in
-# the kernel for every data element. The object must be usable on the device: with arrays, give it an
-# `Adapt.adapt_structure` method, and it moves to the device with `adapt(storage, weight)`.
+# methods:
 #
-# The example is the weighting of Wesarg et al. (2002, Eq. 12–17) for short scans, with a parameter
-# `q`; `q = 1` gives Parker's weights. From the [`CircularScan`](@ref CTReco.CircularScan), the kernel
-# object takes for every view the angle `beta` from the first view and two directions in the plane
-# of the orbit: the central ray and the direction across it (toward larger angles). The fan angle
-# of a cell follows from its ray, [`cell_ray`](https://JuliaImageRecon.github.io/CTOperators.jl/dev/api/internals/).
+# - [`redundancy_weights`](@ref CTReco.redundancy_weights)`(r, scan, geometry)` runs once on the
+#   host (the CPU). It checks the scan and returns the object that the kernel needs and the weight
+#   of each view.
+# - [`redundancy_weight`](@ref CTReco.redundancy_weight)`(weight, geometry, iu, iv, k)` runs in the
+#   kernel for every data element.
+#
+# The kernel is the function that runs on the device, so the object must be usable there. If it
+# contains arrays, it needs an `Adapt.adapt_structure` method, so that `adapt(storage, weight)` can
+# move it to the device.
+#
+# As an example, we implement the weighting of Wesarg et al. (2002, Eq. 12–17) for short scans. It
+# has a parameter `q`, and `q = 1` gives Parker's weights. The kernel object contains three
+# quantities for every view, computed from the [`CircularScan`](@ref CTReco.CircularScan). These are
+# the angle `beta` from the first view and two directions in the plane of the orbit, the central ray
+# and the direction across it (toward larger angles). The fan angle of a cell is computed from its
+# ray with [`cell_ray`](https://JuliaImageRecon.github.io/CTOperators.jl/dev/api/internals/).
 
 using Adapt
 using CTReco: CircularScan, redundancy_weights, redundancy_weight
@@ -149,10 +159,11 @@ function CTReco.redundancy_weights(r::WesargWeights, scan::CircularScan, geometr
   WesargWeight(beta, Float32.(scan.central), Float32.(across), Float32(delta), Float32(r.q)), views
 end;
 
-# The arrays of the kernel object are on the host here; FDK moves them to its device with
-# `adapt(storage, weight)`. With `q = 1`, the reconstruction and that with
-# [`ParkerWeights`](@ref) agree to the rounding of `Float32`. The scan covers half a turn plus the fan angle
-# of the outermost cell centers (111 mm from the center of the detector, 400 mm from the source):
+# The arrays of the kernel object are created on the host, and FDK moves them to its device with
+# `adapt(storage, weight)`. With `q = 1`, the reconstruction agrees with that of
+# [`ParkerWeights`](@ref) up to the rounding of `Float32`. The scan covers half a turn plus the fan
+# angle of the outermost cell centers (111 mm from the center of the detector, 400 mm from the
+# source):
 
 fan = atan(111 / 400)
 short = circular_cone_beam(; angles=range(0, pi + 2fan, 121), dso=200, dsd=400, nu=112, nv=64, du=2.0)
@@ -161,7 +172,8 @@ x_parker = CTReco.fdk(image, short, y_short; redundancy=ParkerWeights())
 x_q1 = CTReco.fdk(image, short, y_short; redundancy=WesargWeights(1.0))
 norm(x_q1 - x_parker) / norm(x_parker)
 
-# The weights of the middle detector row for Parker's weights and Wesarg's with `q = 0.1`:
+# The figure shows the weights of the middle detector row for Parker's weighting and for that of
+# Wesarg et al. with `q = 0.1`:
 
 function weight_image(r) #hide
   w, _ = redundancy_weights(r, CTReco.circular_scan(short), short) #hide
@@ -177,9 +189,10 @@ save("write_fdk_wesarg.png", fig) #hide
 nothing #hide
 # ![Parker's and Wesarg's weights of the middle detector row](write_fdk_wesarg.png)
 
-# Wesarg et al. compare the two weightings on noisy data. Here, with noise added to the data (normal,
-# standard deviation 1 % of the largest line integral): `noise` is the difference of each
-# reconstruction from that of the data without noise, `error` that of the data without noise.
+# Wesarg et al. compare the two weightings on noisy data. Here we add normally distributed noise to
+# the data, with a standard deviation of 1 % of the largest line integral. In the result, `noise` is
+# the relative difference between the reconstructions with and without noise, and `error` is the
+# relative error of the reconstruction without noise.
 
 Random.seed!(1)
 y_noisy = y_short .+ 0.01f0 * maximum(y_short) .* randn(Float32, size(y_short))

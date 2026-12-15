@@ -1,8 +1,8 @@
 # # Run a Reconstruction on the GPU
 #
 # The projectors of CTOperators.jl, and with them FDK and the iterative reconstructions, run on the
-# CPU and on GPUs from the same code. Where a reconstruction runs is a parameter: `arrayType`, the
-# array type of the GPU package.
+# CPU and on GPUs from the same code. The parameter `arrayType` selects the device. It is the array
+# type of the GPU package.
 #
 # ## Choosing the device
 #
@@ -15,10 +15,11 @@
 # ```
 #
 # For AMD GPUs use `ROCArray` (AMDGPU.jl), for Apple GPUs `MtlArray` (Metal.jl). The data can stay
-# on the CPU; the reconstruction copies them to the device. The result is a `Tomogram` on the CPU.
+# on the CPU, because the reconstruction copies them to the device. The result is a `Tomogram` on
+# the CPU.
 #
-# This page runs on the CPU with `JLArray` of JLArrays.jl, an array type that behaves like a GPU
-# array, to show the steps:
+# The example on this page runs on the CPU. It uses `JLArray` of JLArrays.jl, an array type that
+# behaves like a GPU array:
 
 using CTReco, JLArrays
 
@@ -30,21 +31,23 @@ typeof(parent(x))
 
 # ## Choosing the precision
 #
-# The reconstruction computes in the floating-point type of the data: `Float32` data give a
-# `Float32` image, which GPUs compute much faster than `Float64`. Convert integer counts to `Float32`
-# before creating the data, `CTScan(Float32.(counts), geometry; kind=Intensities())`. Apple GPUs
-# have no `Float64`.
+# The reconstruction computes in the floating-point type of the data, so `Float32` data give a
+# `Float32` image. GPUs compute much faster in `Float32` than in `Float64`, and Apple GPUs do not
+# support `Float64` at all. Integer counts should be converted to `Float32` before the data object
+# is created, for example with `CTScan(Float32.(counts), geometry; kind=Intensities())`.
 #
 # ## Moving penalties to the device
 #
-# Penalties and constraints of Tomograph.jl that hold arrays, such as a weighting, need them on the
-# device too. A penalty can be given as a function of the context of the problem, which knows its
-# storage; see `RegularizationParameters` and `TomographicProblem` of Tomograph.jl.
+# Penalties and constraints of Tomograph.jl that contain arrays, such as a weighting, need these
+# arrays on the device too. For this purpose, a penalty can be given as a function of the context of
+# the problem, which provides the array type; see `RegularizationParameters` and
+# `TomographicProblem` of Tomograph.jl.
 #
 # ## Selecting a GPU
 #
-# The projectors run on the GPU that is active when the reconstruction is built (`device!` of the GPU
-# package). On the device, the reconstruction holds the image, the data, the geometry and the buffers
-# of the solver: for an iterative reconstruction a few copies of the image and of the data. See
+# The projectors run on the GPU that is active when the reconstruction is built (`device!` of the
+# GPU package). The memory of the GPU must hold the image, the data, the geometry and the buffers of
+# the solver. For an iterative reconstruction, the buffers are a few copies of the image and of the
+# data. See
 # [Run on a GPU](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/howto/gpu/) of
-# CTOperators.jl for the projectors on their own.
+# CTOperators.jl for using the projectors without CTReco.

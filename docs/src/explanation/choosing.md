@@ -1,44 +1,47 @@
 # Analytic or Iterative?
 
-CTReco reconstructs in two ways. Analytic reconstructions (the plans `"fdk"` and `"fbp"`) filter the
-data and back project them once. Iterative reconstructions (`"iterative"`, `"sirt"`, `"sart"`,
-`"ossart"`) start from an image and improve it until its projections match the data. This page
-explains what each assumes and when to use which.
+CTReco offers two kinds of reconstructions. Analytic reconstructions (the plans `"fdk"` and `"fbp"`)
+filter the data and back project them once. Iterative reconstructions (`"iterative"`, `"sirt"`,
+`"sart"`, `"ossart"`) start from an image and improve the match between its projections and the data step by step. This
+page explains what each kind assumes and when to use it.
 
 ## What the analytic reconstruction assumes
 
 Filtered back projection inverts the projection exactly when every line through the object is
 measured, with the views evenly spread over the arc ([Filtered Back Projection](@ref) shows why).
 FDK extends this to cone beams on a circular orbit, where it is an approximation away from the plane
-of the orbit. Both need:
+of the orbit. Both methods require:
 
-- **a circular orbit**: the source on a circle about the rotation axis. Helical scans, tomosynthesis
-  and scans along other paths are rejected.
-- **enough of the circle**: a full turn, or half a turn plus the fan angle with
-  [`ParkerWeights`](@ref) ([Short Scans](@ref)).
-- **enough views**: with few views, every missing direction shows up as streaks
+- **a circular orbit**: the source moves on a circle about the rotation axis. CTReco rejects helical
+  scans, tomosynthesis and scans along other paths.
+- **a sufficient angular range**: the scan covers a full turn, or at least half a turn plus the fan
+  angle with [`ParkerWeights`](@ref) ([Short Scans](@ref)).
+- **enough views**: with few views, the missing directions cause streaks in the image
   ([Sparse Views](@ref)).
-- **a detector that covers the object** in every view: truncated projections give a wrong image.
-- **the data of the model**: one ray per cell, line integrals without noise. Noise passes through
-  the filter, which amplifies high frequencies; the window of the filter trades it against sharpness.
+- **a detector that covers the object** in every view: if parts of the object lie outside the
+  measured rays (truncated projections), the image is wrong.
+- **data that match the model**: the methods assume one ray per cell and line integrals without
+  noise. The filter amplifies high frequencies and with them the noise. The window of the filter
+  reduces this noise at the cost of sharpness.
 
-When they hold, FDK is fast: one filtering and one back projection, a fraction of the cost of a
-single iteration of most iterative methods.
+FDK is fast, because it needs only one filtering and one back projection. A single iteration of an
+iterative method already needs a projection and a back projection.
 
 ## What the iterative reconstruction adds
 
 An iterative reconstruction solves `A x ≈ y` for the image `x`, with the projector `A` of
-CTOperators.jl ([Reconstruction as an Inverse Problem](@ref)). It takes any geometry the projector
-takes, view by view, and needs no weights for lines measured twice. It can also add what the data
-do not say:
+CTOperators.jl ([Reconstruction as an Inverse Problem](@ref)). It works for any geometry that the
+projector supports and needs no weights for lines measured twice. It can also use information that
+is not contained in the data:
 
 - **constraints**, such as a positive image (`PositiveProjection()`);
-- **penalties**, such as total variation (`TV(λ)`), which prefer images of a certain kind, for
-  example where few views or a limited arc leave the image open;
+- **penalties**, such as total variation (`TV(λ)`), which favor images with certain properties. They
+  help when few views or a limited arc do not determine the image uniquely;
 - **a finer model of the measurement**, such as several rays per detector cell
   ([Sample the Detector Cells](@ref)).
 
-It costs a projection and a back projection per iteration, and usually several to many iterations.
+Each iteration costs a projection and a back projection, and a reconstruction usually needs several
+to many iterations.
 
 ## Choosing for your scan
 
