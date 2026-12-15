@@ -52,13 +52,13 @@ dark = offset
 flat = gain .* I0 .+ offset
 data = CTScan(counts, geometry; kind=Intensities(), darkfield=dark, flatfield=flat)
 
-# The figure shows the line integrals of the object and the counts. The object absorbs photons, so
+# The figure shows the counts and the line integrals of the object. The object absorbs photons, so
 # it is dark in the counts. The different gains of the cells cause horizontal stripes:
 
-fig = sinograms_figure([("line integrals", "line integral", p), ("raw intensities", "counts", counts)]) #hide
+fig = sinograms_figure([("raw intensities", "counts", counts), ("line integrals", "line integral", p)]) #hide
 save("raw_intensities_counts.png", fig) #hide
 nothing #hide
-# ![Line integrals and raw counts of the scan](raw_intensities_counts.png)
+# ![Raw counts and line integrals of the scan](raw_intensities_counts.png)
 
 # ## Correcting step by step
 #

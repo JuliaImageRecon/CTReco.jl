@@ -5,7 +5,10 @@
 # properties of the detector and the tube have to be corrected. It also shows how the noise of the
 # measured counts affects the line integrals.
 
-using CTReco, CairoMakie, Random
+using CTReco, CairoMakie, ImagePhantoms, Random
+using Tomograms: axiscoords
+include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
+nothing #hide
 
 # ## Turning intensities into line integrals
 #
@@ -45,7 +48,66 @@ using CTReco, CairoMakie, Random
 #
 # [`LineIntegralParameters`](@ref) computes this expression, with exchangeable steps for `D`, `F`
 # and the drift ([Correct Dark Field, Flat Field and Drift](@ref)).
+
+# ## Following one view through the corrections
 #
+# We simulate the signal of a parallel-beam scan of the Shepp-Logan phantom, with 10^4 photons per
+# cell without the object. Every cell has its own gain, within ±10 %, and an offset of about 1000. To
+# show only the effects of the detector, the simulation contains no noise and no drift.
+
+Random.seed!(1)
+grid = GridGeometry((128, 128); spacing=(1, 1), center=(0, 0))
+shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
+mu = 0.1f0 .* Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))   # per mm
+scan = parallel_beam(; angles=range(0, pi, 181)[1:180], nu=192, nv=1, du=1.0)
+integrals = JosephProjector(grid, scan) * mu
+I0 = 1.0f4
+gain = 1 .+ 0.1f0 .* (2 .* rand(Float32, 192, 1) .- 1)
+D = 1000 .+ 50 .* randn(Float32, 192, 1)   # the dark field
+F = gain .* I0 .+ D                        # the flat field
+I = gain .* I0 .* exp.(-integrals) .+ D    # the signal behind the object
+fraction = (I .- D) ./ (F .- D);
+
+# The object appears dark in the signal, because it absorbs photons. The different gains of the cells
+# cause horizontal stripes, as a cell keeps its gain in every view. The orange line marks the view
+# that the next figure shows:
+
+view = 45 #hide
+fig = sinograms_figure([("signal of the detector", "signal", I), ("line integrals", "line integral", integrals)]) #hide
+foreach(ax -> vlines!(ax, [view]; color=:darkorange, linewidth=2), filter(c -> c isa Axis, fig.content)) #hide
+save("measurement_sinograms.png", fig) #hide
+nothing #hide
+# ![Signal and line integrals of the scan, with one view marked](measurement_sinograms.png)
+
+fig = Figure(size=(760, 760)) #hide
+ax = Axis(fig[1, 1]; ylabel="signal", title="1: measured", limits=(1, 192, 0, nothing)) #hide
+lines!(ax, F[:, 1]; color=:gray60, label="flat field F") #hide
+lines!(ax, I[:, 1, view]; color=:steelblue, label="signal I") #hide
+lines!(ax, D[:, 1]; color=:black, label="dark field D") #hide
+Legend(fig[1, 2], ax) #hide
+ax = Axis(fig[2, 1]; ylabel="fraction", title="2: transmitted fraction", limits=(1, 192, 0, 1.1)) #hide
+lines!(ax, fraction[:, 1, view]; color=:steelblue, label="(I - D) / (F - D)") #hide
+Legend(fig[2, 2], ax) #hide
+ax = Axis(fig[3, 1]; xlabel="detector cell", ylabel="line integral", title="3: line integral", #hide
+          limits=(1, 192, nothing, nothing)) #hide
+lines!(ax, -log.(I[:, 1, view] ./ I0); color=:darkorange, label="uncorrected, -log(I / I0)") #hide
+lines!(ax, -log.(fraction[:, 1, view]); color=:steelblue, label="corrected") #hide
+lines!(ax, integrals[:, 1, view]; color=:black, linestyle=:dash, label="true") #hide
+Legend(fig[3, 2], ax) #hide
+save("measurement_profile.png", fig) #hide
+nothing #hide
+# ![One view as signal, transmitted fraction and line integral](measurement_profile.png)
+
+# 1. Beside the object, the signal is equal to the flat field, including the jagged pattern of the
+#    gains. Behind the object it drops towards the dark field, which is the lowest signal a cell can
+#    have without noise.
+# 2. The correction maps the dark field to 0 and the flat field to 1. The pattern of the gains
+#    cancels, and the fraction beside the object is 1.
+# 3. The logarithm turns the fraction into the line integral, which is 0 beside the object and equal
+#    to the true one behind it. Without the corrections, the pattern of the gains remains, and the
+#    offset makes the line integrals too small. The error is largest behind the object, where the
+#    offset is a large part of the signal.
+
 # ## Why the order of corrections matters
 #
 # The offset is added to the signal, and the gain multiplies it. The offset must therefore be
