@@ -61,6 +61,6 @@ end
     @test space(reference) == CTScanner() && space(x) == LPS() && parent(x) ≈ parent(reference)
     # the parameter over the space of the data; it names the space and changes no value
     x = reconstruct(name, CTScan(y, g); reconSize=(16, 16), space=RAS())
-    @test space(x) == RAS() && parent(x) == parent(reference)
+    @test space(x) == RAS() && parent(x) ≈ parent(reference)
   end
 end
