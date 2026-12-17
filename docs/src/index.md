@@ -29,7 +29,7 @@ image = GridGeometry((48, 48, 32); center=(0, 0, 0))   # voxels of 1 mm
 ball = [x^2 + y^2 + z^2 < 100 ? 0.02f0 : 0.0f0 for x in axiscoords(image, 1), y in axiscoords(image, 2), z in axiscoords(image, 3)]
 y = VoxelDrivenProjector(image, geometry) * ball
 
-x = reconstruct("fdk", CTScan(y, geometry); reconSize=(48, 48, 32), spacing=(1, 1, 1))
+x = reconstruct("fdk", CTScan(y, geometry); recoSize=(48, 48, 32), spacing=(1, 1, 1))
 size(x), maximum(x)
 ```
 

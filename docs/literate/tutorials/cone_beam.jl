@@ -30,8 +30,8 @@ nothing #hide
 # ([Choose the Image Grid](@ref)), and `image` is the same grid for the phantom. The data are simulated on a grid twice as fine, so
 # that the iterative reconstruction does not use the same model as the simulation:
 
-grid = (; reconSize=(64, 64, 48), spacing=(1, 1, 1))
-image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0, 0))
+grid = (; recoSize=(64, 64, 48), spacing=(1, 1, 1))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0, 0))
 fine = GridGeometry((128, 128, 96); spacing=(0.5, 0.5, 0.5), center=(0, 0, 0))
 y = JosephProjector(fine, geometry) * voxelized(fine)
 data = CTScan(y, geometry)

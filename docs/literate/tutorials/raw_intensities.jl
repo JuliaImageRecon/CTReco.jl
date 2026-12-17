@@ -20,8 +20,8 @@ nothing #hide
 # which is about the attenuation of water. The parallel-beam scan has 180 views and 192 cells of 1
 # mm. The detector is wider than the object, so the object never shadows the 16 cells at each edge.
 
-grid = (; reconSize=(128, 128), spacing=(1, 1))
-image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
+grid = (; recoSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 mu(grid) = 0.1f0 .* Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))

@@ -49,7 +49,7 @@ scan = RawScan(path, angles, 200, 400, 64, 32, 2.0, 1e4)
 
 # The scan is passed to the plans like any other data:
 
-x = reconstruct("fdk", scan; reconSize=(32, 32, 16))
+x = reconstruct("fdk", scan; recoSize=(32, 32, 16))
 maximum(abs, x)
 
 # ## Stating the space of the geometry

@@ -29,12 +29,12 @@ CTReco.getRecoPlanList()
 # `reconstruct(name, data; kwargs...)` loads the plan, sets the parameters, builds the algorithm and
 # runs the reconstruction. Each parameter is set by its name, regardless of the step it belongs to:
 
-x = reconstruct("ossart", data; reconSize=(48, 48), iterations=5, constraints=[PositiveProjection()]);
+x = reconstruct("ossart", data; recoSize=(48, 48), iterations=5, constraints=[PositiveProjection()]);
 
 # [`CTRecoPlan`](@ref) returns the plan itself. Displaying it lists the steps and their parameters,
 # including those that are not set:
 
-plan = CTRecoPlan("ossart"; reconSize=(48, 48))
+plan = CTRecoPlan("ossart"; recoSize=(48, 48))
 
 # Parameters can also be set directly in a step of the plan:
 
@@ -57,7 +57,7 @@ x2 = reconstruct(algo, CTScan(rand(Float32, 64, 1, 90), geometry));
 
 solver = LeastSquaresSolverParameter(; solver=FISTASpec, iterations=50,
                                      regParams=RegularizationParameters(; penalties=[TV(0.01)]))
-x = reconstruct("iterative", data; reconSize=(48, 48), solverParams=solver);
+x = reconstruct("iterative", data; recoSize=(48, 48), solverParams=solver);
 
 # ## Storing your own plan
 #
@@ -77,11 +77,11 @@ write(joinpath(dir, "fastossart.toml"), text);
 # folder is searched first, so a plan with the same name as a plan of CTReco replaces it:
 
 CTReco.addRecoPlanPath(dir)
-plan = CTRecoPlan("fastossart"; reconSize=(48, 48))
+plan = CTRecoPlan("fastossart"; recoSize=(48, 48))
 plan.parameter.projection.subsets, plan.parameter.solverParams.iterations
 
 # A plan file can also be given by its path, for example
-# `reconstruct(joinpath(dir, "fastossart.toml"), data; reconSize=(48, 48))`. Plan files refer to types by their
+# `reconstruct(joinpath(dir, "fastossart.toml"), data; recoSize=(48, 48))`. Plan files refer to types by their
 # module. [`CTReco.addRecoPlanModule`](@ref) registers a module so that plan files can use its
 # types, for example a module with custom parameters (see [Add Parameters of Your Own](@ref)).
 #

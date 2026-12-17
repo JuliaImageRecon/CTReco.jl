@@ -64,7 +64,7 @@ nothing #hide
 
 scan = circular_cone_beam(; angles, dso=200, dsd=400, nu=24, nv=24, du=4.0)
 data = CTScan(ones(Float32, datasize(scan)), scan)
-x = reconstruct("fdk", data; reconSize=(16, 16, 16))
+x = reconstruct("fdk", data; recoSize=(16, 16, 16))
 space(x)
 
 # The name makes no further claim. The origin and the axes are those of the geometry. For the scans
@@ -84,7 +84,7 @@ space(x)
 # image is in patient coordinates too. This can be stated with the parameter `space`. It changes the
 # name of the coordinates and not a single value:
 
-x_named = reconstruct("fdk", data; reconSize=(16, 16, 16), space=LPS())
+x_named = reconstruct("fdk", data; recoSize=(16, 16, 16), space=LPS())
 space(x_named), parent(x_named) == parent(x)
 
 # Setting `space=LPS()` for a geometry in scanner coordinates is therefore a mistake. The image would

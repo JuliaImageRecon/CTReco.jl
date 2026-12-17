@@ -162,7 +162,7 @@ Returns the data with the line integrals as values, in the floating-point type o
 the device of the projections; the geometry and the space are those of `data`.
 
 ```julia
-reconstruct("fdk", data; reconSize, flat=FlatField(scale=2.0), drift=ReferenceCells(columns=1:8))
+reconstruct("fdk", data; recoSize, flat=FlatField(scale=2.0), drift=ReferenceCells(columns=1:8))
 ```
 """
 @parameter struct LineIntegralParameters{D<:AbstractDarkFieldParameters,F<:AbstractFlatFieldParameters,

@@ -32,7 +32,7 @@ y = op * x_true;
 # ## Running FDK
 #
 # The plan `"fdk"` reconstructs a data object and accepts the keywords below as parameters, for
-# example `reconstruct("fdk", CTScan(y, geometry); reconSize=(64, 64, 48),
+# example `reconstruct("fdk", CTScan(y, geometry); recoSize=(64, 64, 48),
 # window=:ramp)`. FDK can also be used
 # without the data interface. `FDK(image, geometry)` ([`FDK`](@ref)) prepares the filter, the FFT
 # plans and the buffers. Applied to line integrals, it returns the image, and it can be reused for

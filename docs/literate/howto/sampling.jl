@@ -19,8 +19,8 @@ nothing #hide
 # averages over its area. To simulate this, the data average 16 rays per cell through the phantom on
 # a grid twice as fine:
 
-grid = (; reconSize=(128, 128), spacing=(0.5, 0.5))
-image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
+grid = (; recoSize=(128, 128), spacing=(0.5, 0.5))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.25, 0.25), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(64, 64))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), shepp, 2))

@@ -25,9 +25,9 @@ two for a slice and three for a volume. Lengths are in the unit of the geometry.
 
 | name | default | meaning |
 |:-----|:--------|:--------|
-| `reconSize` | | the number of voxels along each axis |
+| `recoSize` | | the number of voxels along each axis |
 | `fov` | the region that the scan measures | the extent of the image |
-| `spacing` | `fov ./ reconSize` | the voxel size, instead of `fov` |
+| `spacing` | `fov ./ recoSize` | the voxel size, instead of `fov` |
 | `center` | the center of the region that the scan measures | the center of the image |
 | `space` | the space of the data, [`CTScanner`](@ref)`()` | the name of the coordinates of the geometry ([Image Grid and Coordinate Spaces](@ref)) |
 

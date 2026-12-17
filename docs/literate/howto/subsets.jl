@@ -14,8 +14,8 @@ nothing #hide
 # The example uses the Shepp-Logan phantom on 128 × 128 pixels and a parallel-beam scan with 180
 # views. The data are simulated on a grid twice as fine:
 
-grid = (; reconSize=(128, 128), spacing=(1, 1))
-image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0))
+grid = (; recoSize=(128, 128), spacing=(1, 1))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0))
 fine = GridGeometry((256, 256); spacing=(0.5, 0.5), center=(0, 0))
 shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))

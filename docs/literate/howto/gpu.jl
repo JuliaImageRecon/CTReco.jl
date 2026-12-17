@@ -10,8 +10,8 @@
 #
 # ```julia
 # using CTReco, CUDA
-# x = reconstruct("fdk", data; reconSize=(256, 256, 128), arrayType=CuArray)
-# x = reconstruct("ossart", data; reconSize=(256, 256, 128), arrayType=CuArray)
+# x = reconstruct("fdk", data; recoSize=(256, 256, 128), arrayType=CuArray)
+# x = reconstruct("ossart", data; recoSize=(256, 256, 128), arrayType=CuArray)
 # ```
 #
 # For AMD GPUs use `ROCArray` (AMDGPU.jl), for Apple GPUs `MtlArray` (Metal.jl). The data can stay
@@ -25,7 +25,7 @@ using CTReco, JLArrays
 
 geometry = parallel_beam(; angles=range(0, pi, 91)[1:90], nu=64, nv=1, du=1.0)
 data = CTScan(rand(Float32, 64, 1, 90), geometry)
-x = reconstruct("ossart", data; reconSize=(48, 48), arrayType=JLArray, iterations=2)
+x = reconstruct("ossart", data; recoSize=(48, 48), arrayType=JLArray, iterations=2)
 typeof(parent(x))
 
 # ## Choosing the precision

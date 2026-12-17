@@ -18,8 +18,8 @@ nothing #hide
 # We stretch the 3D Shepp-Logan phantom to 96 mm along `z` and reconstruct it on 48 × 48 × 64 voxels
 # of 1.5 mm. The data are simulated on a grid twice as fine. All lengths are in mm:
 
-grid = (; reconSize=(48, 48, 64), spacing=(1.5, 1.5, 1.5))
-image = GridGeometry(grid.reconSize; grid.spacing, center=(0, 0, 0))
+grid = (; recoSize=(48, 48, 64), spacing=(1.5, 1.5, 1.5))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0, 0))
 fine = GridGeometry((96, 96, 128); spacing=(0.75, 0.75, 0.75), center=(0, 0, 0))
 ellipsoids = ellipsoid(ellipsoid_parameters(; fovs=(72, 72, 96)))
 voxelized(grid) = Float32.(phantom(axiscoords(grid, 1), axiscoords(grid, 2), axiscoords(grid, 3), ellipsoids, 2))

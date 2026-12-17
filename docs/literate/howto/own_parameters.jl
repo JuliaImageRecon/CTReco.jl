@@ -43,7 +43,7 @@ extrema(lines(NoDriftCorrection())), extrema(lines(TubeCurrent(; current, air=1.
 
 #-
 
-x = reconstruct("fbp", data; reconSize=(32, 32), drift=TubeCurrent(; current, air=1.0));
+x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air=1.0));
 
 # ## Replacing other steps
 #

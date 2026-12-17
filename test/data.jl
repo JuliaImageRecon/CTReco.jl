@@ -30,7 +30,7 @@ end
   CTReco.CTData.scangeometry(d::OwnData) = d.geometry
   CTReco.CTData.datakind(::OwnData) = LineIntegrals()
   g = parallel_beam(; angles=range(0, pi, 31)[1:30], nu=24, nv=1, du=1.0)
-  grid = (; reconSize=(16, 16), spacing=(1, 1), center=(0, 0))
+  grid = (; recoSize=(16, 16), spacing=(1, 1), center=(0, 0))
   image = GridGeometry((16, 16); center=(0, 0), space=CTScanner())
   y = rand(datasize(g)...)
   x = reconstruct("fdk", OwnData(y, g); grid...)

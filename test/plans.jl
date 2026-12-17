@@ -1,6 +1,6 @@
 @testitem "Plans: fdk" tags = [:plans] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 25)[1:24], dso=60, dsd=100, nu=24, nv=12, du=1.2)
-  grid = (; reconSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))
+  grid = (; recoSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))
   image = GridGeometry((16, 16, 8); center=(0, 0, 0), space=CTScanner())
   y = rand(Float32, datasize(g))
   data = CTScan(y, g)
@@ -45,7 +45,7 @@ end
 
 @testitem "Plans: preprocessing" tags = [:plans] begin
   g = parallel_beam(; angles=range(0, pi, 31)[1:30], nu=24, nv=1, du=1.0)
-  grid = (; reconSize=(16, 16), spacing=(1, 1), center=(0, 0))
+  grid = (; recoSize=(16, 16), spacing=(1, 1), center=(0, 0))
   image = GridGeometry((16, 16); center=(0, 0), space=CTScanner())
   y = rand(datasize(g)...)
   reference = parent(reconstruct("fbp", CTScan(y, g); grid...))

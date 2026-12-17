@@ -27,7 +27,7 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=fill(100.0f0, 64, 
 # - [`ConstantDarkField`](@ref)`(; value)` uses the same known offset for every cell.
 # - [`NoDarkField`](@ref)`()` uses no offset, for detectors that already subtract it.
 
-x = reconstruct("fbp", data; reconSize=(48, 48), dark=ConstantDarkField(; value=100));
+x = reconstruct("fbp", data; recoSize=(48, 48), dark=ConstantDarkField(; value=100));
 
 # ## Normalizing with `flat`
 #
@@ -39,7 +39,7 @@ x = reconstruct("fbp", data; reconSize=(48, 48), dark=ConstantDarkField(; value=
 #   a flat field such as simulated counts. `value` is the intensity as measured, before the offset
 #   is subtracted.
 
-x = reconstruct("fbp", data; reconSize=(48, 48), flat=FlatField(; scale=0.5));
+x = reconstruct("fbp", data; recoSize=(48, 48), flat=FlatField(; scale=0.5));
 
 # ## Correcting tube drift with `drift`
 #
@@ -48,7 +48,7 @@ x = reconstruct("fbp", data; reconSize=(48, 48), flat=FlatField(; scale=0.5));
 #   such as columns at the edges of the detector. Each view is divided by the mean transmitted
 #   fraction of these cells, which would be 1 without drift.
 
-x = reconstruct("fbp", data; reconSize=(48, 48), drift=ReferenceCells(; columns=[1:4; 61:64]));
+x = reconstruct("fbp", data; recoSize=(48, 48), drift=ReferenceCells(; columns=[1:4; 61:64]));
 
 # ## Limiting empty cells with `floor`
 #
@@ -57,7 +57,7 @@ x = reconstruct("fbp", data; reconSize=(48, 48), drift=ReferenceCells(; columns=
 # is undefined. Fractions below `floor` are therefore set to `floor`. The default `1e-6` corresponds
 # to a line integral of about 13.8:
 
-x = reconstruct("fbp", data; reconSize=(48, 48), floor=1e-4);
+x = reconstruct("fbp", data; recoSize=(48, 48), floor=1e-4);
 
 # ## Inspecting the line integrals
 #

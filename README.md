@@ -11,7 +11,7 @@ called by name:
 using CTReco
 
 data = CTScan(y, geometry)              # line integrals y of a scan, geometry of CTOperators.jl
-x = reconstruct("fdk", data; reconSize=(256, 256, 128))
+x = reconstruct("fdk", data; recoSize=(256, 256, 128))
 ```
 
 [![](https://img.shields.io/badge/docs-dev-blue.svg)](https://JuliaImageRecon.github.io/CTReco.jl/dev)

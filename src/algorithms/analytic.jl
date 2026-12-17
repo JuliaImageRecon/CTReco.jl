@@ -33,7 +33,7 @@ preprocessing with [`LineIntegralParameters`](@ref) and the reconstruction with
 [`FDKParameters`](@ref). Their parameters are set by name:
 
 ```julia
-x = reconstruct("fdk", data; reconSize=(128, 128, 64), window=:ramp, flat=ConstantFlatField(1e5))
+x = reconstruct("fdk", data; recoSize=(128, 128, 64), window=:ramp, flat=ConstantFlatField(1e5))
 ```
 """
 @reconstruction mutable struct AnalyticReconstruction{P<:AnalyticParameters} <: AbstractCTRecoAlgorithm

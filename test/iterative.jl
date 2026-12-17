@@ -1,7 +1,7 @@
 @testsnippet Blocks begin
   # a slice with two steps of attenuation, and its parallel-beam scan
   g = parallel_beam(; angles=range(0, pi, 61)[1:60], nu=48, nv=1, du=1.0)
-  grid = (; reconSize=(32, 32), spacing=(1, 1), center=(0, 0))
+  grid = (; recoSize=(32, 32), spacing=(1, 1), center=(0, 0))
   image = GridGeometry((32, 32); center=(0, 0), space=CTScanner())
   truth = zeros(Float32, 32, 32)
   truth[10:22, 12:24] .= 1
@@ -108,7 +108,7 @@ end
 
 @testitem "Iterative: cone beam from intensities" tags = [:iterative] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 41)[1:40], dso=60, dsd=100, nu=32, nv=16, du=1.5)
-  grid = (; reconSize=(16, 16, 8), spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
+  grid = (; recoSize=(16, 16, 8), spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
   image = GridGeometry((16, 16, 8); spacing=(1.5, 1.5, 1.5), center=(0, 0, 0))
   truth = zeros(Float32, 16, 16, 8)
   truth[5:12, 6:11, 3:6] .= 0.05f0

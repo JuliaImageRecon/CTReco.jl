@@ -1,7 +1,7 @@
 # # Choose the Image Grid
 #
 # A scanner measures line integrals, and the voxels of the image are a choice of the user. Every
-# plan of CTReco takes the same parameters for them. Only the number of voxels, `reconSize`, has to
+# plan of CTReco takes the same parameters for them. Only the number of voxels, `recoSize`, has to
 # be given. This guide shows how to set the size and the position of the voxels, and what happens if
 # the image is too small or the voxels are too large or too small.
 # [Image Grid and Coordinate Spaces](@ref) explains the defaults and the parameter `space`.
@@ -26,16 +26,16 @@ data = CTScan(JosephProjector(fine, scan) * voxelized(fine), scan);
 
 # ## Setting the number of voxels
 #
-# With `reconSize` alone, the image covers the region that the scan measures. Here it is as wide as
+# With `recoSize` alone, the image covers the region that the scan measures. Here it is as wide as
 # the detector, 128 mm, so 128 pixels have a spacing of 1 mm:
 
-x_128 = reconstruct("fbp", data; reconSize=(128, 128))
+x_128 = reconstruct("fbp", data; recoSize=(128, 128))
 (fov=rounded(fov(geometry(x_128))), spacing=rounded(spacing(geometry(x_128))))
 
-# `reconSize` has three entries for a volume and two for a slice. With fewer pixels, the same region
+# `recoSize` has three entries for a volume and two for a slice. With fewer pixels, the same region
 # is divided into larger ones:
 
-x_32 = reconstruct("fbp", data; reconSize=(32, 32))
+x_32 = reconstruct("fbp", data; recoSize=(32, 32))
 rounded(spacing(geometry(x_32)))
 
 # ## Setting the size of the voxels
@@ -43,8 +43,8 @@ rounded(spacing(geometry(x_32)))
 # The size of the voxels is set either directly with `spacing` or through the extent of the image
 # with `fov`. These two calls give the same image:
 
-x_object = reconstruct("fbp", data; reconSize=(96, 96), spacing=(1, 1))
-x_same = reconstruct("fbp", data; reconSize=(96, 96), fov=(96, 96))
+x_object = reconstruct("fbp", data; recoSize=(96, 96), spacing=(1, 1))
+x_same = reconstruct("fbp", data; recoSize=(96, 96), fov=(96, 96))
 parent(x_object) == parent(x_same)
 
 # ## Moving the image
@@ -52,7 +52,7 @@ parent(x_object) == parent(x_same)
 # The image is centered on the rotation axis. `center` moves it. Together with a smaller spacing, it
 # selects a part of the object:
 
-x_part = reconstruct("fbp", data; reconSize=(64, 64), spacing=(0.5, 0.5), center=(0, -28));
+x_part = reconstruct("fbp", data; recoSize=(64, 64), spacing=(0.5, 0.5), center=(0, -28));
 
 # The figure shows the four images at their positions, in a gray scale from 0 to 0.4:
 
@@ -70,10 +70,10 @@ nothing #hide
 # voxels of the image, so the attenuation outside the image is moved into it. We reconstruct the
 # middle 48 mm of the object with both methods, and once the whole object with OS-SART:
 
-small = (; reconSize=(48, 48), spacing=(1, 1))
+small = (; recoSize=(48, 48), spacing=(1, 1))
 x_fbp = reconstruct("fbp", data; small...)
 x_small = reconstruct("ossart", data; small..., constraints=[PositiveProjection()])
-x_whole = reconstruct("ossart", data; reconSize=(96, 96), spacing=(1, 1), constraints=[PositiveProjection()]);
+x_whole = reconstruct("ossart", data; recoSize=(96, 96), spacing=(1, 1), constraints=[PositiveProjection()]);
 
 fig = grids_figure([("FBP, 48 mm", x_fbp), ("OS-SART, 48 mm", x_small), ("OS-SART, 96 mm", x_whole)]; #hide
                    colorrange=(0, 0.4), limits=(-48, 48, -48, 48)) #hide
@@ -97,10 +97,10 @@ rounded(fov(geometry(x_cut)))
 # The number of voxels grows quickly. Half the spacing means 4 times the pixels in a slice and 8
 # times the voxels in a volume:
 
-[(reconSize=(n, n, n), megabytes=round(Int, sizeof(Float32) * n^3 / 2^20)) for n in (128, 256, 512, 1024)]
+[(recoSize=(n, n, n), megabytes=round(Int, sizeof(Float32) * n^3 / 2^20)) for n in (128, 256, 512, 1024)]
 
 # This is the memory of one image in `Float32`. An iterative solver stores several images of this
-# size. It helps to find the parameters of a reconstruction with a small `reconSize` first.
+# size. It helps to find the parameters of a reconstruction with a small `recoSize` first.
 #
 # ## Reconstructing scans without a default
 #
@@ -110,14 +110,14 @@ rounded(fov(geometry(x_cut)))
 helix = helical_cone_beam(; angles=range(0, 4pi, 49), pitch=10, dso=100, dsd=200, nu=32, nv=8, du=2.0)
 data_helix = CTScan(zeros(Float32, datasize(helix)), helix)
 try #hide
-  reconstruct("ossart", data_helix; reconSize=(16, 16, 16))
+  reconstruct("ossart", data_helix; recoSize=(16, 16, 16))
 catch err #hide
   showerror(stdout, err) #hide
 end #hide
 
 # With a spacing, the image is centered at the middle of the path of the source:
 
-x = reconstruct("ossart", data_helix; reconSize=(16, 16, 16), spacing=(2, 2, 2), iterations=1)
+x = reconstruct("ossart", data_helix; recoSize=(16, 16, 16), spacing=(2, 2, 2), iterations=1)
 rounded(fov_center(geometry(x)))
 
 # A list of rays (`RayList`) has no rotation axis either, and `center` is needed as well.
@@ -127,7 +127,7 @@ rounded(fov_center(geometry(x)))
 # An algorithm derives open parameters from each scan separately. Two scans with detectors of
 # different width therefore give images with different spacing:
 
-algorithm = build(CTRecoPlan("fbp"; reconSize=(64, 64)))
+algorithm = build(CTRecoPlan("fbp"; recoSize=(64, 64)))
 wide = parallel_beam(; angles=range(0, pi, 121)[1:120], nu=128, nv=1, du=2.0)
 data_wide = CTScan(JosephProjector(fine, wide) * voxelized(fine), wide)
 [rounded(spacing(geometry(reconstruct(algorithm, d)))) for d in (data, data_wide)]

@@ -158,8 +158,8 @@ Tomograph.jl. The plan `"iterative"` holds its steps with their defaults, `"sirt
 `"ossart"` choose OSSART with one subset, a subset per view and 10 subsets. Parameters are set by name:
 
 ```julia
-x = reconstruct("ossart", data; reconSize=(128, 128, 64), subsets=20, iterations=5, constraints=[PositiveProjection()])
-x = reconstruct("iterative", data; reconSize=(128, 128), solver=FISTASpec, penalties=[TV(1e-3)])
+x = reconstruct("ossart", data; recoSize=(128, 128, 64), subsets=20, iterations=5, constraints=[PositiveProjection()])
+x = reconstruct("iterative", data; recoSize=(128, 128), solver=FISTASpec, penalties=[TV(1e-3)])
 ```
 
 The result is a `Tomogram` in host memory, in the floating-point type of the data.

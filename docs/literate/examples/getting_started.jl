@@ -50,12 +50,12 @@ data = CTScan(y, geometry)
 #
 # The plan `"fdk"` reconstructs with [`FDK`](@ref), the method of Feldkamp, Davis and Kress for
 # circular cone-beam scans. It filters the data and back projects them into the image. The voxels of
-# the image are parameters of the reconstruction. `reconSize` is their number along `x`, `y` and `z`
+# the image are parameters of the reconstruction. `recoSize` is their number along `x`, `y` and `z`
 # and has to be given. We also set their size, `spacing`, to that of the phantom. The image is
 # centered on the rotation axis ([Choose the Image Grid](@ref)). The result is a `Tomogram`, the
 # values together with their grid:
 
-grid = (; reconSize=(64, 64, 48), spacing=(1, 1, 1))
+grid = (; recoSize=(64, 64, 48), spacing=(1, 1, 1))
 x = reconstruct("fdk", data; grid...)
 typeof(x)
 
