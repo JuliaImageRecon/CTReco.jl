@@ -50,6 +50,7 @@ makedocs(;
         "Reconstruct with FDK" => "generated/howto/fdk.md",
         "Use Ordered Subsets" => "generated/howto/subsets.md",
         "Sample the Detector Cells" => "generated/howto/sampling.md",
+        "Use the Intensity Model" => "generated/howto/intensity.md",
         "Run a Reconstruction on the GPU" => "generated/howto/gpu.md",
         "Configure the Kernel Launch" => "generated/howto/launch.md",
       ],
@@ -62,6 +63,7 @@ makedocs(;
     "Explanation" => [
       "Package Architecture" => "explanation/architecture.md",
       "What a CT Scanner Measures" => "generated/explanation/measurement.md",
+      "Averaging over a Detector Cell" => "generated/explanation/intensity_model.md",
       "Image Grid and Coordinate Spaces" => "generated/explanation/spaces.md",
       "Analytic or Iterative?" => "explanation/choosing.md",
       "Filtered Back Projection" => "generated/explanation/fbp.md",

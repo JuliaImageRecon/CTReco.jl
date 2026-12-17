@@ -2,7 +2,7 @@
 # `Pkg.test(test_args=["fdk"])`, single items from VS Code. Items tagged :gpu run on Array here and on
 # JLArrays or a GPU device with `julia test/gpu/run.jl <backend>`.
 #
-# Tags: :data, :fdk, :sinograms, :plans, :iterative, :gpu, :aqua
+# Tags: :data, :fdk, :sinograms, :plans, :iterative, :intensity, :gpu, :aqua
 
 using TestItemRunner
 

@@ -22,9 +22,10 @@ nothing #hide
 # This is the Beer-Lambert law. The negative logarithm of the transmitted fraction `I / I_0` is the
 # line integral of the attenuation, `p = -log(I / I_0)`. The line integrals depend linearly on the
 # attenuation, and the projectors of CTOperators.jl compute them.
+# [Averaging over a Detector Cell](@ref) explains what happens when a cell averages over rays of
+# different line integrals, and
 # [From Intensities to Line Integrals](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/intensities/)
-# of CTOperators.jl explains what happens when a cell averages over rays of different line
-# integrals, and where this law is only an approximation.
+# of CTOperators.jl lists the assumptions of this law.
 #
 # ## What the detector adds
 #

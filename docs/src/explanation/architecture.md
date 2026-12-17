@@ -28,8 +28,9 @@ same way, so the reconstructions of both packages are configured alike.
   - `CTReco.Analytic` contains [`FDK`](@ref), the ramp filter and the redundancy weightings, which
     account for lines that are measured more than once.
   - `CTReco.Iterative` contains [`CTProblem`](@ref), which sets up the least-squares problem of a
-    projector for Tomograph.jl, and [`OrderedSubsets`](@ref), which splits the views of a projector
-    into subsets.
+    projector for Tomograph.jl, [`OrderedSubsets`](@ref), which splits the views of a projector
+    into subsets, and [`IntensityModel`](@ref), the nonlinear model of cells that average
+    intensities.
 - **`algorithms`** makes these methods available as reconstructions of
   AbstractImageReconstruction.jl. It contains the preprocessing ([`LineIntegralParameters`](@ref)),
   the algorithms [`AnalyticReconstruction`](@ref) and [`IterativeReconstruction`](@ref) with their

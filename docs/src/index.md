@@ -46,7 +46,7 @@ size(x), maximum(x)
 - **Preprocessing**: conversion of raw intensities to line integrals, with exchangeable corrections
   of the detector offset, the gain of the cells and the drift of the tube.
 - **Models of the measurement**: the projectors of CTOperators.jl (Siddon, Joseph, distance driven,
-  voxel driven), with several rays per detector cell.
+  voxel driven), with several rays per detector cell, and a model of cells that average intensities.
 - **CPU and GPU**: all reconstructions run on the CPU and on GPUs.
 - **Custom data types**: the reconstructions take any data that implements [`AbstractCTData`](@ref).
 - **Reconstruction plans**: reconstructions can be stored, loaded and changed as plans of
@@ -68,6 +68,7 @@ size(x), maximum(x)
     [reconstruct with FDK](@ref "Reconstruct with FDK"),
     [use ordered subsets](@ref "Use Ordered Subsets"),
     [sample the detector cells](@ref "Sample the Detector Cells"),
+    [use the intensity model](@ref "Use the Intensity Model"),
     [run on a GPU](@ref "Run a Reconstruction on the GPU") and
     [configure the kernel launch](@ref "Configure the Kernel Launch");
   - add custom [parameters](@ref "Add Parameters of Your Own"), a custom
@@ -75,6 +76,7 @@ size(x), maximum(x)
     [FDK windows and weights](@ref "Write FDK Windows and Weights").
 - The explanation pages describe the [architecture](@ref "Package Architecture"),
   [what a CT scanner measures](@ref "What a CT Scanner Measures"), the
+  [average over a detector cell](@ref "Averaging over a Detector Cell"), the
   [image grid and its space](@ref "Image Grid and Coordinate Spaces"), when to reconstruct
   [analytically or iteratively](@ref "Analytic or Iterative?"),
   [filtered back projection](@ref "Filtered Back Projection") and
