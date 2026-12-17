@@ -69,45 +69,26 @@ F = gain .* I0 .+ D                        # the flat field
 I = gain .* I0 .* exp.(-integrals) .+ D    # the signal behind the object
 fraction = (I .- D) ./ (F .- D);
 
-# The object appears dark in the signal, because it absorbs photons. The different gains of the cells
-# cause horizontal stripes, as a cell keeps its gain in every view. The orange line marks the view
-# that the next figure shows:
+# The figure shows one step per row. The left column shows all views. The colored line marks one view,
+# and the right column shows this view as a curve of the same color. The labels between the columns
+# belong to both the colorbar and the curves. The dark field and the flat field hold one value per
+# cell, so they are strips above the signal:
 
-view = 45 #hide
-fig = sinograms_figure([("signal of the detector", "signal", I), ("line integrals", "line integral", integrals)]) #hide
-foreach(ax -> vlines!(ax, [view]; color=:darkorange, linewidth=2), filter(c -> c isa Axis, fig.content)) #hide
-save("measurement_sinograms.png", fig) #hide
+fig = corrections_figure(; I, D, F, I0, fraction, integrals, view=45) #hide
+save("measurement_corrections.png", fig) #hide
 nothing #hide
-# ![Signal and line integrals of the scan, with one view marked](measurement_sinograms.png)
+# ![Signal, transmitted fraction and line integrals of all views and of one view](measurement_corrections.png)
 
-fig = Figure(size=(760, 760)) #hide
-ax = Axis(fig[1, 1]; ylabel="signal", title="1: measured", limits=(1, 192, 0, nothing)) #hide
-lines!(ax, F[:, 1]; color=:gray60, label="flat field F") #hide
-lines!(ax, I[:, 1, view]; color=:steelblue, label="signal I") #hide
-lines!(ax, D[:, 1]; color=:black, label="dark field D") #hide
-Legend(fig[1, 2], ax) #hide
-ax = Axis(fig[2, 1]; ylabel="fraction", title="2: transmitted fraction", limits=(1, 192, 0, 1.1)) #hide
-lines!(ax, fraction[:, 1, view]; color=:steelblue, label="(I - D) / (F - D)") #hide
-Legend(fig[2, 2], ax) #hide
-ax = Axis(fig[3, 1]; xlabel="detector cell", ylabel="line integral", title="3: line integral", #hide
-          limits=(1, 192, nothing, nothing)) #hide
-lines!(ax, -log.(I[:, 1, view] ./ I0); color=:darkorange, label="uncorrected, -log(I / I0)") #hide
-lines!(ax, -log.(fraction[:, 1, view]); color=:steelblue, label="corrected") #hide
-lines!(ax, integrals[:, 1, view]; color=:black, linestyle=:dash, label="true") #hide
-Legend(fig[3, 2], ax) #hide
-save("measurement_profile.png", fig) #hide
-nothing #hide
-# ![One view as signal, transmitted fraction and line integral](measurement_profile.png)
-
-# 1. Beside the object, the signal is equal to the flat field, including the jagged pattern of the
-#    gains. Behind the object it drops towards the dark field, which is the lowest signal a cell can
-#    have without noise.
-# 2. The correction maps the dark field to 0 and the flat field to 1. The pattern of the gains
-#    cancels, and the fraction beside the object is 1.
-# 3. The logarithm turns the fraction into the line integral, which is 0 beside the object and equal
-#    to the true one behind it. Without the corrections, the pattern of the gains remains, and the
-#    offset makes the line integrals too small. The error is largest behind the object, where the
-#    offset is a large part of the signal.
+# 1. **Signal**: the object appears dark, because it absorbs photons. The different gains of the cells
+#    cause vertical stripes, as a cell keeps its gain in every view. Beside the object, the signal is
+#    equal to the flat field, including the jagged pattern of the gains. Behind the object it drops
+#    towards the dark field, which is the lowest signal a cell can have without noise.
+# 2. **Transmitted fraction**: the correction maps the dark field to 0 and the flat field to 1. The
+#    pattern of the gains cancels: the stripes are gone, and the fraction beside the object is 1.
+# 3. **Line integrals**: the logarithm turns the fraction into the line integral, which is 0 beside
+#    the object and equal to the true one behind it. Without the corrections, the pattern of the gains
+#    remains, and the offset makes the line integrals too small. The error is largest behind the
+#    object, where the offset is a large part of the signal.
 
 # ## Why the order of corrections matters
 #

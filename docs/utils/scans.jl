@@ -84,6 +84,69 @@ function sinograms_figure(sinograms; size_per=420)
   fig
 end
 
+# from the signal to the line integrals of a 2D scan, one step per row: the data of all views (left,
+# detector cell against view) and the view `view`, marked there, as a line of the same color (right).
+# The dark field `D` and the flat field `F`, one value per cell, are strips above the signal, framed in
+# the colors of their lines
+function corrections_figure(; I, D, F, I0, fraction, integrals, view)
+  colors = (; signal=RGBf(0.96, 0.51, 0.13), flat=RGBf(0.0, 0.36, 0.50), dark=RGBf(0.54, 0.74, 0.14),
+            fraction=RGBf(0.41, 0.76, 0.80), integral=RGBf(0.70, 0.13, 0.16))
+  ncells = size(I, 1)
+  fig = Figure(size=(1000, 900))
+  data_axis(pos; kwargs...) = Axis(pos; ylabel="view", limits=(0.5, ncells + 0.5, 0.5, size(I, 3) + 0.5), kwargs...)
+  axes = Axis[]
+  function line_axis(pos; kwargs...)
+    push!(axes, Axis(pos; limits=(0.5, ncells + 0.5, nothing, nothing), kwargs...))
+    last(axes)
+  end
+  function data!(ax, y, color; kwargs...)
+    hm = heatmap!(ax, y[:, 1, :]; colormap=:grays, kwargs...)
+    hlines!(ax, [view]; color, linewidth=3)
+    hm
+  end
+
+  colorrange = (0, maximum(F))
+  signal = fig[1, 1] = GridLayout()
+  for (i, name, field, color) in ((1, "F", F, colors.flat), (2, "D", D, colors.dark))
+    ax = Axis(signal[i, 1]; title=i == 1 ? "signal, with the flat field F and the dark field D" : "", ylabel=name,
+              ylabelrotation=0, ylabelcolor=color, spinewidth=2, leftspinecolor=color, rightspinecolor=color,
+              topspinecolor=color, bottomspinecolor=color, limits=(0.5, ncells + 0.5, 0.5, 1.5))
+    hidexdecorations!(ax)
+    hideydecorations!(ax; label=false)
+    heatmap!(ax, 1:ncells, [1], field[:, 1:1]; colormap=:grays, colorrange)
+    rowsize!(signal, i, Fixed(16))
+  end
+  hm = data!(data_axis(signal[3, 1]), I, colors.signal; colorrange)
+  rowgap!(signal, 8)
+  Colorbar(fig[1, 2], hm)
+  ax = line_axis(fig[1, 3]; title="signal of the marked view", ylabel="signal")
+  lines!(ax, F[:, 1]; color=colors.flat, label="flat field F")
+  lines!(ax, I[:, 1, view]; color=colors.signal, label="signal I")
+  lines!(ax, D[:, 1]; color=colors.dark, label="dark field D")
+  ylims!(ax, 0, nothing)
+  Legend(fig[1, 4], ax; halign=:left)
+
+  hm = data!(data_axis(fig[2, 1]; title="transmitted fraction"), fraction, colors.fraction; colorrange=(0, 1))
+  Colorbar(fig[2, 2], hm)
+  ax = line_axis(fig[2, 3]; title="fraction of the marked view", ylabel="fraction")
+  lines!(ax, fraction[:, 1, view]; color=colors.fraction, label="(I - D) / (F - D)")
+  ylims!(ax, 0, 1.1)
+  Legend(fig[2, 4], ax; halign=:left)
+
+  hm = data!(data_axis(fig[3, 1]; title="line integrals", xlabel="detector cell"), -log.(fraction), colors.integral)
+  Colorbar(fig[3, 2], hm)
+  ax = line_axis(fig[3, 3]; title="line integrals of the marked view", xlabel="detector cell", ylabel="line integral")
+  lines!(ax, -log.(I[:, 1, view] ./ I0); color=:gray60, label="uncorrected,\n-log(I / I0)")
+  lines!(ax, -log.(fraction[:, 1, view]); color=colors.integral, label="corrected")
+  lines!(ax, integrals[:, 1, view]; color=:black, linestyle=:dash, label="true")
+  Legend(fig[3, 4], ax; halign=:left)
+  # one label per row for the colorbar and the curves, between them
+  yspace = maximum(Makie.tight_yticklabel_spacing!, axes)
+  foreach(ax -> ax.yticklabelspace = yspace, axes)
+  colsize!(fig.layout, 3, Relative(0.4))
+  fig
+end
+
 # the rays of three detector cells of width `du` through pixels of width `dx`, for each number of rays
 # per cell in `counts`
 function cell_rays_figure(counts; du, dx, size_per=330)
