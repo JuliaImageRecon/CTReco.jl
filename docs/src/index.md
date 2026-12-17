@@ -67,8 +67,9 @@ size(x), maximum(x)
     [choose the image grid](@ref "Choose the Image Grid"),
     [reconstruct with FDK](@ref "Reconstruct with FDK"),
     [use ordered subsets](@ref "Use Ordered Subsets"),
-    [sample the detector cells](@ref "Sample the Detector Cells") and
-    [run on a GPU](@ref "Run a Reconstruction on the GPU");
+    [sample the detector cells](@ref "Sample the Detector Cells"),
+    [run on a GPU](@ref "Run a Reconstruction on the GPU") and
+    [configure the kernel launch](@ref "Configure the Kernel Launch");
   - add custom [parameters](@ref "Add Parameters of Your Own"), a custom
     [reconstruction algorithm](@ref "Add a Reconstruction Algorithm") or custom
     [FDK windows and weights](@ref "Write FDK Windows and Weights").

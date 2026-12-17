@@ -92,3 +92,28 @@ end
   unchanged = CTScan(y, g)
   @test pre(AnalyticReconstruction, unchanged) === unchanged
 end
+
+@testitem "Plans: launch" tags = [:plans, :gpu] setup = [Backends] begin
+  g = circular_cone_beam(; angles=range(0, 2pi, 25)[1:24], dso=60, dsd=100, nu=24, nv=12, du=1.2)
+  grid = (; recoSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))
+  data = CTScan(rand(Float32, datasize(g)), g)
+  # the launch of the plan is the launch of the projector
+  launch = LaunchConfig(; layout=(4, 2), workgroupsize=8)
+  projection = ProjectorParameters(; grid=ImageGridParameters(; grid...), launch)
+  @test projection(IterativeReconstruction, data).launch === launch
+  for arrayType in arrayTypes
+    # the launch distributes the work over the threads: the image is the same up to the order of the sums
+    for (plan, kwargs, launches) in (
+        ("fdk", (;), (LaunchConfig(; layout=()), LaunchConfig(; layout=(4,)), LaunchConfig(; workgroupsize=8))),
+        ("iterative", (; iterations=2), (LaunchConfig(; layout=()), launch)),
+        ("ossart", (; iterations=2, subsets=4), (LaunchConfig(; layout=()), launch)))
+      reference = parent(reconstruct(plan, data; grid..., kwargs..., arrayType))
+      for launch in launches
+        @test parent(reconstruct(plan, data; grid..., kwargs..., arrayType, launch)) ≈ reference
+      end
+    end
+    # a layout of another projector
+    @test_throws ArgumentError reconstruct("fdk", data; grid..., arrayType, launch)
+    @test_throws ArgumentError reconstruct("iterative", data; grid..., arrayType, launch=LaunchConfig(; layout=(4,)))
+  end
+end

@@ -51,6 +51,7 @@ makedocs(;
         "Use Ordered Subsets" => "generated/howto/subsets.md",
         "Sample the Detector Cells" => "generated/howto/sampling.md",
         "Run a Reconstruction on the GPU" => "generated/howto/gpu.md",
+        "Configure the Kernel Launch" => "generated/howto/launch.md",
       ],
       "Custom Components" => [
         "Add Parameters of Your Own" => "generated/howto/own_parameters.md",
