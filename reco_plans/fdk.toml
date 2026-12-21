@@ -1,18 +1,15 @@
-_module = "CTReco"
-_type = "RecoPlan{AnalyticReconstruction}"
+modality = "CT"
+syntax = 1
+version = "0.1.0"
 
-[parameter]
-_module = "CTReco"
-_type = "RecoPlan{AnalyticParameters}"
+[plan]
+_type = "CTReco.AnalyticReconstruction"
 
-[parameter.preprocessing]
-_module = "CTReco"
-_type = "RecoPlan{LineIntegralParameters}"
+    [plan.preprocessing]
+    _type = "CTReco.LineIntegralParameters"
 
-[parameter.reconstruction]
-_module = "CTReco"
-_type = "RecoPlan{FDKParameters}"
+    [plan.reconstruction]
+    _type = "CTReco.FDKParameters"
 
-[parameter.reconstruction.grid]
-_module = "CTReco"
-_type = "RecoPlan{ImageGridParameters}"
+        [plan.reconstruction.grid]
+        _type = "CTReco.ImageGridParameters"

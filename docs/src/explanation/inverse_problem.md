@@ -28,7 +28,7 @@ and the later ones fit its details and the noise.
 ## How plans set up the problem
 
 [`CTProblem`](@ref) creates the problem from the projector and the data, as a `TomographicProblem`
-of [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl). In the plans,
+of [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl). In the plans,
 [`ProjectorParameters`](@ref) build the projector, and [`LeastSquaresSolverParameter`](@ref) contain
 the penalties, the constraints and the solver. The parts of the problem correspond to the following
 parameters:
@@ -39,12 +39,12 @@ parameters:
   per detector cell.
 - **the data** `y`: these are the line integrals after the preprocessing
   ([What a CT Scanner Measures](@ref)).
-- **the penalties** ``R_k``: `penalties` is a list of terms of Tomograph.jl. Examples are `L2(λ)`,
+- **the penalties** ``R_k``: `penalties` is a list of terms of TomographicProblems.jl. Examples are `L2(λ)`,
   which favors small values (Tikhonov regularization), `TV(λ)`, which favors images with few jumps
   (total variation), and `L1(λ)`. `normalizeReg` scales their weights by the size of the data.
 - **the constraints** ``C``: `constraints` is a list of constraints, for example
   `PositiveProjection()`.
-- **the solver**: `solver` is a solver of Tomograph.jl such as `CGNRSpec`, `OSSARTSpec` or
+- **the solver**: `solver` is a solver of TomographicProblems.jl such as `CGNRSpec`, `OSSARTSpec` or
   `FISTASpec`. `iterations` sets the number of iterations, and further options are described in
   [`LeastSquaresSolverParameter`](@ref).
 

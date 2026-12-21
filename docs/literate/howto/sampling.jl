@@ -7,7 +7,7 @@
 # and with four rays per cell.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide

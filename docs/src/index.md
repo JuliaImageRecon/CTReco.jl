@@ -20,7 +20,7 @@ and are called by name:
 
 ```@example home
 using CTReco
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 121)[1:120], dso=200, dsd=400, nu=96, nv=64, du=1.0)
 image = GridGeometry((48, 48, 32); center=(0, 0, 0))   # voxels of 1 mm

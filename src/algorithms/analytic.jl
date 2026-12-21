@@ -13,35 +13,25 @@ for data of [`LineIntegrals`](@ref).
 abstract type AbstractAnalyticParameters <: AbstractCTRecoParameters end
 
 """
-    AnalyticParameters(; preprocessing=LineIntegralParameters(), reconstruction)
+    AnalyticReconstruction(; preprocessing=LineIntegralParameters(), reconstruction)
 
-The parameters of an [`AnalyticReconstruction`](@ref): the `preprocessing` of the data, an
+A reconstruction in one pass, without iterations: the `preprocessing` of the data, an
 [`AbstractPreprocessingParameters`](@ref), and the `reconstruction` of the image from the line
-integrals, an [`AbstractAnalyticParameters`](@ref).
-"""
-@parameter struct AnalyticParameters{P<:AbstractPreprocessingParameters,R<:AbstractAnalyticParameters} <:
-                  AbstractCTRecoParameters
-  preprocessing::P = LineIntegralParameters()
-  reconstruction::R
-end
-
-"""
-    AnalyticReconstruction(parameter::AnalyticParameters)
-
-A reconstruction in one pass, without iterations: the plans `"fdk"` and `"fbp"`, the
-preprocessing with [`LineIntegralParameters`](@ref) and the reconstruction with
-[`FDKParameters`](@ref). Their parameters are set by name:
+integrals, an [`AbstractAnalyticParameters`](@ref). The plans `"fdk"` and `"fbp"` hold it with
+[`LineIntegralParameters`](@ref) and [`FDKParameters`](@ref). Their parameters are set by name:
 
 ```julia
 x = reconstruct("fdk", data; recoSize=(128, 128, 64), window=:ramp, flat=ConstantFlatField(1e5))
 ```
 """
-@reconstruction mutable struct AnalyticReconstruction{P<:AnalyticParameters} <: AbstractCTRecoAlgorithm
-  @parameter parameter::P
+@reconstruction struct AnalyticReconstruction{P<:AbstractPreprocessingParameters,R<:AbstractAnalyticParameters} <:
+                       AbstractCTRecoAlgorithm
+  preprocessing::P = LineIntegralParameters()
+  reconstruction::R
 end
 
-(params::AnalyticParameters)(algo::Type{<:AnalyticReconstruction}, data::AbstractCTData) =
-  params.reconstruction(algo, params.preprocessing(algo, data))
+AbstractImageReconstruction.perform(algo::AnalyticReconstruction, data::AbstractCTData) =
+  algo.reconstruction(AnalyticReconstruction, algo.preprocessing(AnalyticReconstruction, data))
 
 """
     FDKParameters(; grid, imagemask=nothing, redundancy=FullScan(), window=:hann, cutoff=1.0,
@@ -53,7 +43,8 @@ cone beams, filtered back projection for parallel beams. `grid` chooses the grid
 array type that selects the device; the other parameters are the keywords of [`FDK`](@ref).
 
 The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` in host memory, in the
-floating-point type of the data.
+floating-point type of the data. The `FDK` plan, with its filter and buffers, is kept by the
+algorithm and used again for data of the same scan geometry and element type.
 """
 @parameter struct FDKParameters{G<:AbstractImageGridParameters,M,R<:AbstractRedundancy,W,AT,L} <:
                   AbstractAnalyticParameters
@@ -72,9 +63,10 @@ function (params::FDKParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::Ab
     throw(ArgumentError("FDK reconstructs line integrals, the data are $(nameof(typeof(kind)))"))
   y = projections(data)
   image = params.grid(algo, data)
-  plan = FDK(image, scangeometry(data); imagemask=params.imagemask, redundancy=params.redundancy,
-             window=params.window, cutoff=params.cutoff, eltype=float(eltype(y)), storage=params.arrayType,
-             launch=params.launch)
+  # masks and redundancy weights may be arrays too large to read for the key
+  plan = @cached :algorithm FDK(image, scangeometry(data); imagemask=byidentity(params.imagemask),
+                                redundancy=byidentity(params.redundancy), params.window, params.cutoff,
+                                eltype=float(eltype(y)), storage=params.arrayType, params.launch)
   x = plan * adapt(params.arrayType, y)
   Tomogram(adapt(Array, reshape(x, imagesize(plan))), image)
 end

@@ -3,7 +3,7 @@
 
 using CairoMakie
 using LinearAlgebra: normalize
-using Tomograms: axiscoords, spacing
+using CTReco.Tomograms: axiscoords, spacing
 
 # the outer faces of the voxels along dimension d
 function image_extent(image, d)

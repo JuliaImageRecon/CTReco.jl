@@ -7,7 +7,7 @@
 # [Image Grid and Coordinate Spaces](@ref) explains the defaults and the parameter `space`.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 

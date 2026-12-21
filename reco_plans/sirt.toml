@@ -1,41 +1,27 @@
-_module = "CTReco"
-_type = "RecoPlan{IterativeReconstruction}"
+modality = "CT"
+syntax = 1
+version = "0.1.0"
 
-[parameter]
-_module = "CTReco"
-_type = "RecoPlan{IterativeParameters}"
+[plan]
+_type = "CTReco.IterativeReconstruction"
 
-[parameter.preprocessing]
-_module = "CTReco"
-_type = "RecoPlan{LineIntegralParameters}"
+    [plan.preprocessing]
+    _type = "CTReco.LineIntegralParameters"
 
-[parameter.projection]
-_module = "CTReco"
-_type = "RecoPlan{OrderedSubsetsParameters}"
+    [plan.projection]
+    _type = "CTReco.OrderedSubsetsParameters"
+    subsets = 1
 
-[parameter.projection.projection]
-_module = "CTReco"
-_type = "RecoPlan{ProjectorParameters}"
+        [plan.projection.projection]
+        _type = "CTReco.ProjectorParameters"
 
-[parameter.projection.projection.grid]
-_module = "CTReco"
-_type = "RecoPlan{ImageGridParameters}"
+            [plan.projection.projection.grid]
+            _type = "CTReco.ImageGridParameters"
 
-[parameter.projection.subsets]
-_unionmodule = "Core"
-_uniontype = "Int64"
-_value = 1
+    [plan.solverParams]
+    _type = "CTReco.LeastSquaresSolverParameter"
+    iterations = 50
+    solver = "TomographicProblems.RegLS.OSSARTSpec"
 
-[parameter.solverParams]
-_module = "CTReco"
-_type = "RecoPlan{LeastSquaresSolverParameter}"
-iterations = 50
-
-[parameter.solverParams.regParams]
-_module = "CTReco"
-_type = "RecoPlan{RegularizationParameters}"
-
-[parameter.solverParams.solver]
-_module = "Tomograph"
-_type = "Type"
-_value = "OSSARTSpec"
+        [plan.solverParams.regParams]
+        _type = "CTReco.RegularizationParameters"

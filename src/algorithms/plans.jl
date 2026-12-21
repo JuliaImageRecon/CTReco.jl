@@ -1,85 +1,27 @@
-# Plan files: TOML files of RecoPlans (AbstractImageReconstruction.jl), found by name in the folders
-# of recoPlanPaths, the last added first. The names follow MPIReco.jl and MRIReco.jl.
+# Plan files: the registry of the modality CT, plans and reconstruction by name, and the values of plan
+# files that AbstractImageReconstruction.jl does not write itself.
 
 const DEFAULT_PLANS_PATH = @path joinpath(@__DIR__, "..", "..", "reco_plans")
-const recoPlanPaths = AbstractString[DEFAULT_PLANS_PATH]
-const recoPlanModules = Module[AbstractImageReconstruction, CTOperators, CTData, CTReco, Tomograph, RegularizedLeastSquares]
+const PLANS = PlanRegistry(modules=[CTReco, CTOperators, Tomograms, TomographicProblems, RegularizedLeastSquares])
+AbstractImageReconstruction.registry(::CT) = PLANS
 
 """
-    CTReco.addRecoPlanPath(path)
+    CTRecoPlan(name; kwargs...) -> RecoPlan
 
-Add the folder `path` to the folders in which [`CTRecoPlan`](@ref) and `reconstruct` look for plan
-files, for the current Julia session. Added folders are searched first, the last added first, so a
-plan file with the name of a plan of CTReco, for example `fdk.toml`, replaces it.
+The plan `name` of the modality [`CT`](@ref) with the parameters `kwargs` set: `RecoPlan(CT(), name;
+kwargs...)` of AbstractImageReconstruction.jl. `name` is the name of a plan of CTReco such as `"fdk"`, of a
+plan in a folder added with `addplans!(CT(), folder)`, or the path of a plan file. `build(plan)` gives the
+algorithm.
 """
-addRecoPlanPath(path::AbstractString) = (path in recoPlanPaths || pushfirst!(recoPlanPaths, path); nothing)
-
-"""
-    CTReco.getRecoPlanList(; full=false)
-
-The names of the plans that [`CTRecoPlan`](@ref) and `reconstruct` find; with `full`, the paths of
-their files.
-"""
-function getRecoPlanList(; full::Bool=false)
-  files = String[]
-  for dir in recoPlanPaths
-    isdir(dir) || continue
-    for file in readdir(dir)
-      endswith(file, ".toml") || continue
-      push!(files, full ? joinpath(dir, file) : first(splitext(file)))
-    end
-  end
-  files
-end
+CTRecoPlan(name::AbstractString; kwargs...) = RecoPlan(CT(), name; kwargs...)
 
 """
-    CTReco.addRecoPlanModule(mod::Module)
+    reconstruct(name::AbstractString, data::AbstractCTData; cache=false, kwargs...)
 
-Add the module `mod` to the modules whose exported types plan files can name, for example a module
-with parameters of your own.
-"""
-addRecoPlanModule(mod::Module) = (mod in recoPlanModules || push!(recoPlanModules, mod); nothing)
-
-"""
-    CTReco.getRecoPlanModules()
-
-The modules whose exported types plan files can name.
-"""
-getRecoPlanModules() = recoPlanModules
-
-function planpath(name::AbstractString)
-  isfile(name) && return name
-  for dir in recoPlanPaths
-    file = joinpath(dir, string(name, ".toml"))
-    isfile(file) && return file
-  end
-  throw(ArgumentError("no plan $name: neither a file nor a plan in the folders $(join(recoPlanPaths, ", "))"))
-end
-
-"""
-    CTRecoPlan(name, modules=CTReco.getRecoPlanModules(); kwargs...) -> RecoPlan
-
-The plan `name`, the name of a plan of CTReco such as `"fdk"`, of a plan in a folder added with
-[`CTReco.addRecoPlanPath`](@ref), or the path of a plan file, with the parameters `kwargs` set.
-`build(plan)` (AbstractImageReconstruction.jl) gives the algorithm. `modules` are the modules whose
-types the plan file can name.
-"""
-CTRecoPlan(name::AbstractString, modules=getRecoPlanModules(); kwargs...) = loadRecoPlan(name, modules; kwargs...)
-
-function loadRecoPlan(name::AbstractString, modules; kwargs...)
-  plan = open(io -> loadPlan(io, modules; field_style=CTRecoStyle()), planpath(name))
-  # parameters and algorithms first, as they replace parts of the plan, then the values
-  nested = filter(kw -> last(kw) isa Union{AbstractImageReconstructionAlgorithm,AbstractImageReconstructionParameters,
-                                            AbstractRecoPlan}, collect(kwargs))
-  setAll!(plan; nested...)
-  setAll!(plan; filter(!in(nested), collect(kwargs))...)
-  plan
-end
-
-"""
-    reconstruct(name::AbstractString, data::AbstractCTData; modules=CTReco.getRecoPlanModules(), kwargs...)
-
-Reconstruct `data` with the plan `name`, see [`CTRecoPlan`](@ref), with the parameters `kwargs`.
+Reconstruct `data` with the plan `name` of the modality [`CT`](@ref), with the parameters `kwargs`:
+`reconstruct(CT(), name, data; cache, kwargs...)` of AbstractImageReconstruction.jl. `name` is the name
+of a plan of CTReco such as `"fdk"`, of a plan in a folder added with `addplans!(CT(), folder)`, or the
+path of a plan file.
 
 # Example
 
@@ -87,14 +29,21 @@ Reconstruct `data` with the plan `name`, see [`CTRecoPlan`](@ref), with the para
 x = reconstruct("fdk", data; recoSize=(128, 128, 64))
 ```
 """
-AbstractImageReconstruction.reconstruct(name::AbstractString, data::AbstractCTData; modules=getRecoPlanModules(),
-                                        kwargs...) =
-  reconstruct(build(loadRecoPlan(name, modules; kwargs...)), data)
+AbstractImageReconstruction.reconstruct(name::AbstractString, data::AbstractCTData; kwargs...) =
+  reconstruct(CT(), name, data; kwargs...)
 
-# The values of plan files in CTRecoStyle are read as in RecoPlanStyle: AbstractImageReconstruction's
-# CustomPlanStyle delegates only writing to it. The values the plans of CTReco hold are types (the
-# solver) and symbols.
-StructUtils.lift(::CTRecoStyle, ::Type{Symbol}, source::AbstractString) =
-  StructUtils.lift(RecoPlanStyle(), Symbol, source)
-StructUtils.lift(::CTRecoStyle, T::Type{<:Type}, source::Dict) = StructUtils.lift(RecoPlanStyle(), T, source)
-StructUtils.lift(::CTRecoStyle, ::Type{Nothing}, source::Dict) = StructUtils.lift(RecoPlanStyle(), Nothing, source)
+# Values of plan files: the types listed here, of CTReco and of the packages whose types its parameters offer. Other
+# types, such as `ArrayRedundancy` or spaces of other packages, define their own `lower` and `lift`. Penalties and
+# constraints of TomographicProblems are written by its extension for AbstractImageReconstruction.
+for T in (FullScan, ParkerWeights, CTScanner, DefaultSpace, LPS, RAS,
+          NoNormalization, MeasurementBasedNormalization, SystemMatrixBasedNormalization)
+  @eval StructUtils.lower(::CT, ::$T) = Dict{String,Any}()
+  @eval StructUtils.lift(::CT, ::Type{$T}, source::AbstractDict) = $T(), source
+end
+
+# LaunchConfig by its fields; it has only the constructor without type parameters
+StructUtils.lower(::CT, x::LaunchConfig) = StructUtils.make(Dict{String,Any}, x)
+function StructUtils.lift(::CT, ::Type{T}, source::AbstractDict) where {T<:LaunchConfig}
+  field(name) = first(StructUtils.lift(CT(), fieldtype(T, name), source[string(name)]))
+  LaunchConfig(field(:workgroupsize), field(:layout)), source
+end

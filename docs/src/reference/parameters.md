@@ -1,9 +1,9 @@
 # Reconstruction Parameters
 
 This page lists the parameters of the plans of CTReco for each step. Every parameter can be set by
-its name, in `reconstruct(name, data; kwargs...)` and in [`CTRecoPlan`](@ref), regardless of the
-step it belongs to. [Configure a Reconstruction with Plans](@ref) shows how. Parameters without a
-default must be set.
+its name, in `reconstruct(name, data; kwargs...)` and in [`CTRecoPlan`](@ref),
+regardless of the step it belongs to. [Configure a Reconstruction with Plans](@ref) shows how.
+Parameters without a default must be set.
 
 ## All plans: preprocessing
 
@@ -34,7 +34,7 @@ two for a slice and three for a volume. Lengths are in the unit of the geometry.
 ## `"fdk"`, `"fbp"`: the analytic reconstruction
 
 These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` of
-[`AnalyticParameters`](@ref). See [Reconstruct with FDK](@ref).
+[`AnalyticReconstruction`](@ref). See [Reconstruct with FDK](@ref).
 
 | name | default | meaning |
 |:-----|:--------|:--------|
@@ -48,7 +48,7 @@ These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` o
 ## `"iterative"`, `"sirt"`, `"sart"`, `"ossart"`: the iterative reconstruction
 
 The projector is set by [`ProjectorParameters`](@ref), the step `projection` of
-[`IterativeParameters`](@ref). See [Reconstruction as an Inverse Problem](@ref). In `"sirt"`,
+[`IterativeReconstruction`](@ref). See [Reconstruction as an Inverse Problem](@ref). In `"sirt"`,
 `"sart"` and `"ossart"`, [`OrderedSubsetsParameters`](@ref) wrap it and add `subsets`.
 
 | name | default | meaning |
@@ -65,10 +65,10 @@ step `regParams` with [`RegularizationParameters`](@ref).
 
 | name | default | meaning |
 |:-----|:--------|:--------|
-| `solver` | `CGNRSpec` (`"sirt"`, `"sart"`, `"ossart"`: `OSSARTSpec`) | the solver of Tomograph.jl |
+| `solver` | `CGNRSpec` (`"sirt"`, `"sart"`, `"ossart"`: `OSSARTSpec`) | the solver of TomographicProblems.jl |
 | `iterations` | `10` (`"sirt"`: `50`, `"sart"`: `5`) | the iterations, for OS-SART the passes through all subsets |
-| `penalties` | `[]` | penalties of Tomograph.jl, such as `TV(λ)`, `L2(λ)`, `L1(λ)` |
-| `constraints` | `[]` | constraints of Tomograph.jl, such as `PositiveProjection()` |
+| `penalties` | `[]` | penalties of TomographicProblems.jl, such as `TV(λ)`, `L2(λ)`, `L1(λ)` |
+| `constraints` | `[]` | constraints of TomographicProblems.jl, such as `PositiveProjection()` |
 | `normalizeReg` | `NoNormalization()` | the scaling of the weights of the penalties |
 | `relaxation` | `nothing` | the relaxation of OS-SART, in (0, 2) |
 | `rho` | `nothing` | the penalty parameter of ADMM and Split Bregman, the step size of FISTA, POGM and OptISTA |

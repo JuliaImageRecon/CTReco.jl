@@ -1,4 +1,4 @@
-# Iterative reconstruction: the least-squares problem of CTReco.Iterative, solved with Tomograph.jl.
+# Iterative reconstruction: the least-squares problem of CTReco.Iterative, solved with TomographicProblems.jl.
 
 """
     AbstractProjectionParameters <: AbstractCTRecoParameters
@@ -21,7 +21,8 @@ The projector of CTOperators.jl as the forward operator. `grid` chooses the grid
 of the projector (`JosephProjector`, `SiddonProjector`, `DistanceDrivenProjector` or
 `VoxelDrivenProjector`), and `arrayType` the array type that selects the device. `detector`, a `DetectorSampling`, traces several rays per detector cell and averages their
 line integrals; `nothing` traces one ray per cell. `imagemask` and `launch` are keywords of the
-projector. The operator has the floating-point type of the data.
+projector. The operator has the floating-point type of the data; the algorithm keeps the projector and
+uses it again for data of the same scan geometry and element type.
 """
 @parameter struct ProjectorParameters{G<:AbstractImageGridParameters,O,D,M,AT,L} <: AbstractProjectionParameters
   grid::G
@@ -36,8 +37,10 @@ function (params::ProjectorParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, da
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("the projector takes line integrals, the data are $(nameof(typeof(kind)))"))
-  op = params.projector(params.grid(algo, data), projection_geometry(scangeometry(data)); params.imagemask,
-                        eltype=float(eltype(projections(data))), storage=params.arrayType, params.launch)
+  op = @cached :algorithm params.projector(params.grid(algo, data), projection_geometry(scangeometry(data));
+                                           imagemask=byidentity(params.imagemask),
+                                           eltype=float(eltype(projections(data))), storage=params.arrayType,
+                                           params.launch)
   sampled(op; params.detector)
 end
 
@@ -59,9 +62,9 @@ end
 """
     RegularizationParameters(; penalties=[], constraints=[])
 
-The penalties and constraints of an iterative reconstruction, as terms of Tomograph.jl: penalties such
+The penalties and constraints of an iterative reconstruction, as terms of TomographicProblems.jl: penalties such
 as `L2(λ)`, `L1(λ)`, `TV(λ)` or `Transformed(W, L1(λ))`, constraints such as `PositiveProjection()`.
-Each is a vector, or a function of Tomograph's `Context` that builds the vector for the storage of the
+Each is a vector, or a function of the `Context` of TomographicProblems that builds the vector for the storage of the
 problem (see `TomographicProblem`).
 
 ```julia
@@ -80,11 +83,11 @@ end
                            verbose=false, restart=nothing, vary_rho=nothing)
 
 The solver of an [`IterativeReconstruction`](@ref), its options and its
-[`RegularizationParameters`](@ref). `solver` is a solver spec type of Tomograph.jl, such as
+[`RegularizationParameters`](@ref). `solver` is a solver spec type of TomographicProblems.jl, such as
 `OSSARTSpec`, `CGNRSpec` or `FISTASpec`, or a solver type of RegularizedLeastSquares.jl. Except for
 `solver` and `regParams`, a field is an option of the solver of the same name; options that are
 `nothing` and options the solver does not have are left out, and the solver uses its own default (see
-`Tomograph.solverspec`).
+`TomographicProblems.solverspec`).
 
 * `normalizeReg`: the scaling of the weights of the penalties, `NoNormalization()`,
   `MeasurementBasedNormalization()` or `SystemMatrixBasedNormalization()`
@@ -126,7 +129,7 @@ end
 """
     (params::LeastSquaresSolverParameter)(algo) -> (spec, penalties, constraints)
 
-The solver spec of Tomograph.jl with the options of `params`, and the penalties and constraints of its
+The solver spec of TomographicProblems.jl with the options of `params`, and the penalties and constraints of its
 `regParams`.
 """
 function (params::LeastSquaresSolverParameter{SL})(::Type{<:AbstractCTRecoAlgorithm}) where {SL}
@@ -137,25 +140,15 @@ function (params::LeastSquaresSolverParameter{SL})(::Type{<:AbstractCTRecoAlgori
 end
 
 """
-    IterativeParameters(; preprocessing=LineIntegralParameters(), projection, solverParams=LeastSquaresSolverParameter())
-
-The parameters of an [`IterativeReconstruction`](@ref): the `preprocessing` of the data, an
-[`AbstractPreprocessingParameters`](@ref), the `projection`, an
-[`AbstractProjectionParameters`](@ref), that builds the forward operator, and the `solverParams`, [`LeastSquaresSolverParameter`](@ref), that solve it.
-"""
-@parameter struct IterativeParameters{P<:AbstractPreprocessingParameters,O<:AbstractProjectionParameters,
-                                      S<:LeastSquaresSolverParameter} <: AbstractCTRecoParameters
-  preprocessing::P = LineIntegralParameters()
-  projection::O
-  solverParams::S = LeastSquaresSolverParameter()
-end
-
-"""
-    IterativeReconstruction(parameter::IterativeParameters)
+    IterativeReconstruction(; preprocessing=LineIntegralParameters(), projection,
+                            solverParams=LeastSquaresSolverParameter())
 
 A reconstruction that solves the least-squares problem of a projector ([`CTProblem`](@ref)) with
-Tomograph.jl. The plan `"iterative"` holds its steps with their defaults, `"sirt"`, `"sart"` and
-`"ossart"` choose OSSART with one subset, a subset per view and 10 subsets. Parameters are set by name:
+TomographicProblems.jl: the `preprocessing` of the data, an [`AbstractPreprocessingParameters`](@ref),
+the `projection`, an [`AbstractProjectionParameters`](@ref), that builds the forward operator, and the
+`solverParams`, [`LeastSquaresSolverParameter`](@ref), that solve it. The plan `"iterative"` holds its
+steps with their defaults, `"sirt"`, `"sart"` and `"ossart"` choose OSSART with one subset, a subset
+per view and 10 subsets. Parameters are set by name:
 
 ```julia
 x = reconstruct("ossart", data; recoSize=(128, 128, 64), subsets=20, iterations=5, constraints=[PositiveProjection()])
@@ -164,13 +157,16 @@ x = reconstruct("iterative", data; recoSize=(128, 128), solver=FISTASpec, penalt
 
 The result is a `Tomogram` in host memory, in the floating-point type of the data.
 """
-@reconstruction mutable struct IterativeReconstruction{P<:IterativeParameters} <: AbstractCTRecoAlgorithm
-  @parameter parameter::P
+@reconstruction struct IterativeReconstruction{P<:AbstractPreprocessingParameters,O<:AbstractProjectionParameters,
+                                               S<:LeastSquaresSolverParameter} <: AbstractCTRecoAlgorithm
+  preprocessing::P = LineIntegralParameters()
+  projection::O
+  solverParams::S = LeastSquaresSolverParameter()
 end
 
-function (params::IterativeParameters)(algo::Type{<:IterativeReconstruction}, data::AbstractCTData)
-  spec, penalties, constraints = params.solverParams(algo)
-  lines = params.preprocessing(algo, data)
-  problem = CTProblem(params.projection(algo, lines), projections(lines); penalties, constraints)
+function AbstractImageReconstruction.perform(algo::IterativeReconstruction, data::AbstractCTData)
+  spec, penalties, constraints = algo.solverParams(IterativeReconstruction)
+  lines = algo.preprocessing(IterativeReconstruction, data)
+  problem = CTProblem(algo.projection(IterativeReconstruction, lines), projections(lines); penalties, constraints)
   solve(problem, spec)
 end

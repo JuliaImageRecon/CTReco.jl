@@ -9,7 +9,7 @@
 # The scanner uses a fan beam and a curved detector.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide

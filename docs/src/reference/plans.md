@@ -3,7 +3,8 @@
 The reconstructions are algorithms with parameters of
 [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
 The plans of CTReco are TOML files that describe these algorithms, so that they can be called by
-name, for example `reconstruct("fdk", data; recoSize=(128, 128, 64))`.
+name, for example `reconstruct("fdk", data; recoSize=(128, 128, 64))`. They are the plans of the
+modality [`CT`](@ref).
 
 | Plan | Algorithm | Steps |
 |:-----|:----------|:------|

@@ -7,26 +7,24 @@
 #
 # An algorithm consists of
 #
-# - a parameter type that holds the steps,
-# - an algorithm type that holds the parameters,
+# - an algorithm type whose fields are the steps,
 # - a method that runs the steps,
 # - a plan file, to call it by name.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
 # ## Writing the algorithm
 #
-# Each field of the parameters is a step of CTReco: the preprocessing, the FDK reconstruction that
+# Each field of the algorithm is a step of CTReco: the preprocessing, the FDK reconstruction that
 # computes the start image, the projector and the solver. Because the fields have abstract type
-# bounds, each step can be replaced by another one of the same kind. `@parameter` and
-# `@reconstruction` come from AbstractImageReconstruction.jl. `@reconstruction` also defines
-# `reconstruct` for the algorithm, which calls the parameters with the type of the algorithm and the
-# data.
+# bounds, each step can be replaced by another one of the same kind. `@reconstruction` comes from
+# AbstractImageReconstruction.jl and makes the struct an algorithm with keyword constructor;
+# `reconstruct(algo, data)` runs its method `perform`.
 #
-# The method calls every step in the same way, with the type of the algorithm and the input of the
+# `perform` calls every step in the same way, with the type of the algorithm and the input of the
 # step. It converts the data to line integrals, reconstructs them with FDK and passes the FDK image
 # to [`CTProblem`](@ref) as the start image `x0`.
 #
@@ -36,26 +34,22 @@ nothing #hide
 module StartedReconstructions
 
 using CTReco
-export StartedParameters, StartedReconstruction
+export StartedReconstruction
 
-@parameter struct StartedParameters{P<:AbstractPreprocessingParameters,A<:AbstractAnalyticParameters,
-                                    O<:AbstractProjectionParameters,S<:LeastSquaresSolverParameter} <:
-                  AbstractCTRecoParameters
+@reconstruction struct StartedReconstruction{P<:AbstractPreprocessingParameters,A<:AbstractAnalyticParameters,
+                                             O<:AbstractProjectionParameters,S<:LeastSquaresSolverParameter} <:
+                       AbstractCTRecoAlgorithm
   preprocessing::P = LineIntegralParameters()
   start::A
   projection::O
   solverParams::S = LeastSquaresSolverParameter()
 end
 
-@reconstruction mutable struct StartedReconstruction{P<:StartedParameters} <: AbstractCTRecoAlgorithm
-  @parameter parameter::P
-end
-
-function (params::StartedParameters)(algo::Type{<:StartedReconstruction}, data::AbstractCTData)
-  lines = params.preprocessing(algo, data)
-  x0 = params.start(algo, lines)
-  A = params.projection(algo, lines)
-  spec, penalties, constraints = params.solverParams(algo)
+function AbstractImageReconstruction.perform(algo::StartedReconstruction, data::AbstractCTData)
+  lines = algo.preprocessing(StartedReconstruction, data)
+  x0 = algo.start(StartedReconstruction, lines)
+  A = algo.projection(StartedReconstruction, lines)
+  spec, penalties, constraints = algo.solverParams(StartedReconstruction)
   solve(CTProblem(A, projections(lines); x0, penalties, constraints), spec)
 end
 
@@ -76,62 +70,32 @@ x_true = voxelized(image)
 geometry = parallel_beam(; angles=range(0, pi, 181)[1:180], nu=192, nv=1, du=1.0)
 data = CTScan(JosephProjector(fine, geometry) * voxelized(fine), geometry);
 
-# The algorithm is built from its parameters:
+# The algorithm is constructed from its steps:
 
 voxels = ImageGridParameters(; grid...)
-parameter = StartedParameters(; start=FDKParameters(; grid=voxels), projection=ProjectorParameters(; grid=voxels),
-                              solverParams=LeastSquaresSolverParameter(; iterations=3))
-x = reconstruct(StartedReconstruction(parameter), data);
+algo = StartedReconstruction(; start=FDKParameters(; grid=voxels), projection=ProjectorParameters(; grid=voxels),
+                             solverParams=LeastSquaresSolverParameter(; iterations=3))
+x = reconstruct(algo, data);
 
 # ## Calling it by name
 #
-# A plan file contains the structure of the algorithm, that is, the type of each step and its
-# module. Parameters that are not in the file keep their defaults or have to be set when the plan is
-# used.
+# A plan file contains the structure of the algorithm, that is, the type of each step, and the
+# values that are set. Parameters that are not in the file keep their defaults or have to be set when
+# the plan is used. We save the plan of the algorithm without its values, `clear!` removes them.
+# Plan files name types by their module, so the module of the new types is registered with the
+# modality [`CT`](@ref) first:
 
+addmodule!(CT(), StartedReconstructions)
+plan = toPlan(algo)
+clear!(plan)
 dir = mktempdir()
-write(joinpath(dir, "started.toml"), """
-_module = "$(StartedReconstructions)"
-_type = "RecoPlan{StartedReconstruction}"
+savePlan(joinpath(dir, "started.toml"), plan, CT())
+print(read(joinpath(dir, "started.toml"), String))
 
-[parameter]
-_module = "$(StartedReconstructions)"
-_type = "RecoPlan{StartedParameters}"
+# CTReco looks for plans in the folders of the registry of `CT`. A package adds its folder and its
+# module in its `__init__` function:
 
-[parameter.preprocessing]
-_module = "CTReco"
-_type = "RecoPlan{LineIntegralParameters}"
-
-[parameter.start]
-_module = "CTReco"
-_type = "RecoPlan{FDKParameters}"
-
-[parameter.start.grid]
-_module = "CTReco"
-_type = "RecoPlan{ImageGridParameters}"
-
-[parameter.projection]
-_module = "CTReco"
-_type = "RecoPlan{ProjectorParameters}"
-
-[parameter.projection.grid]
-_module = "CTReco"
-_type = "RecoPlan{ImageGridParameters}"
-
-[parameter.solverParams]
-_module = "CTReco"
-_type = "RecoPlan{LeastSquaresSolverParameter}"
-
-[parameter.solverParams.regParams]
-_module = "CTReco"
-_type = "RecoPlan{RegularizationParameters}"
-""");
-
-# CTReco needs the folder of the file and the module of the new types. A package does both in its
-# `__init__` function:
-
-CTReco.addRecoPlanPath(dir)
-CTReco.addRecoPlanModule(StartedReconstructions)
+addplans!(CT(), dir)
 
 # The algorithm then works like the plans of CTReco. A keyword sets the parameter in every step that
 # has it. Here, `recoSize` and `spacing` set the image grid of FDK and of the projector.

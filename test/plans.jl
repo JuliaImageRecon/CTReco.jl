@@ -17,6 +17,13 @@
   algo = build(CTRecoPlan("fdk"; grid...))
   @test algo isa AnalyticReconstruction && parent(reconstruct(algo, data)) == reference
   @test parent(reconstruct(algo, data)) == reference
+  # the FDK plan of the algorithm is computed once for the scan, and again for another element type
+  @test cacheinfo(algo, :FDK).hits == 1
+  reconstruct(algo, CTScan(Float64.(y), g))
+  @test cacheinfo(algo, :FDK).misses == 2
+  # the algorithm without a plan
+  direct = AnalyticReconstruction(; reconstruction=FDKParameters(; grid=ImageGridParameters(; grid...)))
+  @test parent(reconstruct(direct, data)) == reference
   # intensities need a flat field; the FDK step alone takes line integrals only
   @test_throws ArgumentError reconstruct("fdk", CTScan(y, g; kind=Intensities()); grid...)
   step = FDKParameters(; grid=ImageGridParameters(; grid...))
@@ -26,21 +33,45 @@
 end
 
 @testitem "Plans: files and modules" tags = [:plans] begin
-  @test "fdk" in CTReco.getRecoPlanList()
-  @test any(endswith(joinpath("reco_plans", "fdk.toml")), CTReco.getRecoPlanList(; full=true))
+  @test "fdk" in plannames(CT())
+  @test testplans(CT())
   @test_throws ArgumentError CTRecoPlan("nonexistent")
   # a folder of plans of one's own is searched first
   dir = mktempdir()
   cp(joinpath(pkgdir(CTReco), "reco_plans", "fdk.toml"), joinpath(dir, "ownfdk.toml"))
-  CTReco.addRecoPlanPath(dir)
-  CTReco.addRecoPlanPath(dir)
-  @test count(==(dir), CTReco.recoPlanPaths) == 1 && first(CTReco.recoPlanPaths) == dir
-  @test "ownfdk" in CTReco.getRecoPlanList()
-  @test CTRecoPlan("ownfdk") isa RecoPlan
+  addplans!(CT(), dir)
+  @test "ownfdk" in plannames(CT())
+  @test CTRecoPlan("ownfdk") isa RecoPlan{<:AnalyticReconstruction}
   # a plan file given by its path
   @test CTRecoPlan(joinpath(dir, "ownfdk.toml")) isa RecoPlan
-  CTReco.addRecoPlanModule(Base)
-  @test Base in CTReco.getRecoPlanModules()
+end
+
+@testitem "Plans: values saved and loaded" tags = [:plans] begin
+  using CTReco.RegularizedLeastSquares: MeasurementBasedNormalization, NoNormalization, SystemMatrixBasedNormalization
+  # every value is saved, loaded with its exact type and saved again to the same file
+  function roundtrip(plan)
+    text = sprint(io -> savePlan(io, plan, CT()))
+    loaded = loadPlan(IOBuffer(text), CT())
+    @test sprint(io -> savePlan(io, loaded, CT())) == text
+    loaded
+  end
+  for window in (:ramp, CTReco.fdk), redundancy in (FullScan(), ParkerWeights()),
+      launch in (nothing, LaunchConfig(), LaunchConfig(; layout=(4,)), LaunchConfig(; layout=(), workgroupsize=64))
+    loaded = roundtrip(CTRecoPlan("fdk"; window, redundancy, launch)).reconstruction
+    @test loaded.window === window && loaded.redundancy === redundancy
+    @test typeof(loaded.launch) === typeof(launch) && loaded.launch == launch
+  end
+  for space in (CTScanner(), DefaultSpace(), LPS(), RAS(), nothing)
+    @test roundtrip(CTRecoPlan("fdk"; recoSize=(8, 8, 4), space)).reconstruction.grid.space === space
+  end
+  penalties = [TV(1e-3), L2(0.1), L1(0.5f0)]
+  constraints = [PositiveProjection(), RealProjection()]
+  for normalizeReg in (NoNormalization(), MeasurementBasedNormalization(), SystemMatrixBasedNormalization())
+    loaded = roundtrip(CTRecoPlan("iterative"; penalties, constraints, normalizeReg, solver=FISTASpec)).solverParams
+    @test map(typeof, loaded.regParams.penalties) == map(typeof, penalties) && loaded.regParams.penalties == penalties
+    @test map(typeof, loaded.regParams.constraints) == map(typeof, constraints)
+    @test loaded.normalizeReg === normalizeReg && loaded.solver === FISTASpec
+  end
 end
 
 @testitem "Plans: preprocessing" tags = [:plans] begin
@@ -116,4 +147,7 @@ end
     @test_throws ArgumentError reconstruct("fdk", data; grid..., arrayType, launch)
     @test_throws ArgumentError reconstruct("iterative", data; grid..., arrayType, launch=LaunchConfig(; layout=(4,)))
   end
+  # only the listed types are saved: not a space of another package
+  struct OwnSpace <: Tomograms.AbstractSpace end
+  @test_throws ArgumentError savePlan(IOBuffer(), CTRecoPlan("fdk"; recoSize=(8, 8, 4), space=OwnSpace()), CT())
 end

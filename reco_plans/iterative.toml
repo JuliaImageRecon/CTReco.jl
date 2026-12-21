@@ -1,26 +1,21 @@
-_module = "CTReco"
-_type = "RecoPlan{IterativeReconstruction}"
+modality = "CT"
+syntax = 1
+version = "0.1.0"
 
-[parameter]
-_module = "CTReco"
-_type = "RecoPlan{IterativeParameters}"
+[plan]
+_type = "CTReco.IterativeReconstruction"
 
-[parameter.preprocessing]
-_module = "CTReco"
-_type = "RecoPlan{LineIntegralParameters}"
+    [plan.preprocessing]
+    _type = "CTReco.LineIntegralParameters"
 
-[parameter.projection]
-_module = "CTReco"
-_type = "RecoPlan{ProjectorParameters}"
+    [plan.projection]
+    _type = "CTReco.ProjectorParameters"
 
-[parameter.projection.grid]
-_module = "CTReco"
-_type = "RecoPlan{ImageGridParameters}"
+        [plan.projection.grid]
+        _type = "CTReco.ImageGridParameters"
 
-[parameter.solverParams]
-_module = "CTReco"
-_type = "RecoPlan{LeastSquaresSolverParameter}"
+    [plan.solverParams]
+    _type = "CTReco.LeastSquaresSolverParameter"
 
-[parameter.solverParams.regParams]
-_module = "CTReco"
-_type = "RecoPlan{RegularizationParameters}"
+        [plan.solverParams.regParams]
+        _type = "CTReco.RegularizationParameters"

@@ -66,6 +66,5 @@ x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air
 # ## Naming it in plan files
 #
 # Plan files contain the type of each parameter and the module that defines it. To store or load a
-# plan with the new type, register its module with [`CTReco.addRecoPlanModule`](@ref), for example
-# `CTReco.addRecoPlanModule(MyCorrections)` for a package `MyCorrections` that defines
-# `TubeCurrent`.
+# plan with the new type, register its module with the modality [`CT`](@ref), for example
+# `addmodule!(CT(), MyCorrections)` for a package `MyCorrections` that defines `TubeCurrent`.

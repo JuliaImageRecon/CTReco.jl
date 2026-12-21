@@ -8,9 +8,9 @@
 # gradient. [Averaging over a Detector Cell](@ref) explains the model.
 
 using CTReco, ImagePhantoms, CairoMakie, LinearAlgebra
-using LinearOperatorCollection: normalOperator
-using RegularizedLeastSquares: FISTA, solve!
-using Tomograms: axiscoords
+using CTReco.LinearOperatorCollection: normalOperator
+using CTReco.RegularizedLeastSquares: FISTA, solve!
+using CTReco.Tomograms: axiscoords
 
 # ## The example
 #

@@ -7,7 +7,7 @@
 # after each pass.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -26,7 +26,7 @@ data = CTScan(JosephProjector(fine, geometry) * Float32.(phantom(axiscoords(fine
 # ## Choosing SIRT, SART or OS-SART
 #
 # The plans `"sirt"`, `"sart"` and `"ossart"` all use the solver OS-SART (`OSSARTSpec` of
-# Tomograph.jl) and differ in the number of subsets:
+# TomographicProblems.jl) and differ in the number of subsets:
 #
 # | plan | subsets | the method |
 # |:-----|:--------|:-----------|

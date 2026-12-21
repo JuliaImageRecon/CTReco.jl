@@ -2,7 +2,7 @@
 
 using CairoMakie, LinearAlgebra
 using ImageQualityIndexes: assess_ssim
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 
 # relative error of a reconstruction (a Tomogram or an array) against the true image
 relerr(x, x_true) = round(norm(parent(x) .- x_true) / norm(x_true); sigdigits=2)

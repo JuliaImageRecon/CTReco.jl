@@ -4,7 +4,7 @@
     CTProblem(A, y; x0=nothing, penalties=(), constraints=())
 
 The problem `min ||A x - y||^2 + penalties(x)` subject to the constraints, as a `TomographicProblem`
-of Tomograph.jl. `A` is an operator of CTOperators.jl, a projector or a sampled operator, or the
+of TomographicProblems.jl. `A` is an operator of CTOperators.jl, a projector or a sampled operator, or the
 [`OrderedSubsets`](@ref) of one. `y` are the line integrals, of the data size of `A`. The problem
 uses the element type and the device of `A`, and the result of `solve` is a `Tomogram` on the image
 grid of `A`.

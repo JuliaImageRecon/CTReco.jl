@@ -20,8 +20,8 @@ end
     @test x isa Tomogram && geometry(x) == image && parent(x) isa Array{Float32}
     @test relerror(x) < fbp / 2
   end
-  @test build(CTRecoPlan("sart"; grid...)).parameter.projection.subsets === :views
-  @test build(CTRecoPlan("ossart"; grid...)).parameter.solverParams.solver === OSSARTSpec
+  @test build(CTRecoPlan("sart"; grid...)).projection.subsets === :views
+  @test build(CTRecoPlan("ossart"; grid...)).solverParams.solver === OSSARTSpec
   # parameters by name: the projector, the subsets, the solver, its options and the penalties
   @test relerror(reconstruct("ossart", data; grid..., subsets=6, iterations=20, projector=SiddonProjector)) < 0.1
   x = reconstruct("iterative", data; grid..., solver=FISTASpec, iterations=100, penalties=[TV(1e-3)],
@@ -103,7 +103,7 @@ end
   cells = CTScan(sampled(JosephProjector(image, g); detector) * truth, g)
   x = reconstruct("sart", cells; grid..., detector, constraints=[PositiveProjection()])
   @test relerror(x) < 0.05
-  @test build(CTRecoPlan("ossart"; grid..., detector)).parameter.projection.projection.detector == detector
+  @test build(CTRecoPlan("ossart"; grid..., detector)).projection.projection.detector == detector
 end
 
 @testitem "Iterative: cone beam from intensities" tags = [:iterative] begin

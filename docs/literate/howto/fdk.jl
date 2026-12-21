@@ -9,7 +9,7 @@
 # [Short Scans](@ref) compare FDK with iterative reconstructions.
 
 using CTReco, ImagePhantoms, CairoMakie, LinearAlgebra
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide

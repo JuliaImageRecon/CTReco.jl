@@ -37,10 +37,10 @@ typeof(parent(x))
 #
 # ## Moving penalties to the device
 #
-# Penalties and constraints of Tomograph.jl that contain arrays, such as a weighting, need these
+# Penalties and constraints of TomographicProblems.jl that contain arrays, such as a weighting, need these
 # arrays on the device too. For this purpose, a penalty can be given as a function of the context of
 # the problem, which provides the array type; see `RegularizationParameters` and
-# `TomographicProblem` of Tomograph.jl.
+# `TomographicProblem` of TomographicProblems.jl.
 #
 # ## Selecting a GPU
 #

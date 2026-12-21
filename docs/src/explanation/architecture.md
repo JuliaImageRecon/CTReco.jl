@@ -10,12 +10,12 @@ page describes what each package does and how CTReco itself is organized.
 | [Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl) | the image grid (`GridGeometry`) and the image with its grid (`Tomogram`) |
 | [CTOperators.jl](https://github.com/JuliaImageRecon/CTOperators.jl) | the geometries of CT scans and the projectors between images and line integrals, on CPUs and GPUs |
 | [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl) | the solvers, and the computations behind the penalties |
-| [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl) | inverse problems for any modality: a forward operator, data, penalties and constraints, solved on any device |
+| [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl) | inverse problems for any modality: a forward operator, data, penalties and constraints, solved on any device |
 | [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) | reconstruction algorithms with nested parameters, and plans that store them |
 | CTReco.jl | CT data, preprocessing, FDK, and the reconstructions as plans |
 
-CTOperators.jl contains no reconstruction methods, and Tomograph.jl contains nothing specific to CT.
-CTReco combines the two. MRIReco.jl builds on Tomograph.jl and AbstractImageReconstruction.jl in the
+CTOperators.jl contains no reconstruction methods, and TomographicProblems.jl contains nothing specific to CT.
+CTReco combines the two. MRIReco.jl builds on TomographicProblems.jl and AbstractImageReconstruction.jl in the
 same way, so the reconstructions of both packages are configured alike.
 
 ## How CTReco is organized
@@ -28,7 +28,7 @@ same way, so the reconstructions of both packages are configured alike.
   - `CTReco.Analytic` contains [`FDK`](@ref), the ramp filter and the redundancy weightings, which
     account for lines that are measured more than once.
   - `CTReco.Iterative` contains [`CTProblem`](@ref), which sets up the least-squares problem of a
-    projector for Tomograph.jl, [`OrderedSubsets`](@ref), which splits the views of a projector
+    projector for TomographicProblems.jl, [`OrderedSubsets`](@ref), which splits the views of a projector
     into subsets, and [`IntensityModel`](@ref), the nonlinear model of cells that average
     intensities.
 - **`algorithms`** makes these methods available as reconstructions of

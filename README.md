@@ -19,6 +19,6 @@ x = reconstruct("fdk", data; recoSize=(256, 256, 128))
 [![codecov](https://codecov.io/gh/JuliaImageRecon/CTReco.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/JuliaImageRecon/CTReco.jl)
 
 > [!IMPORTANT]
-> CTReco.jl is in early development. Nothing is released and the interface changes freely.
+> CTReco.jl is early in its development, and its interface may still change.
 
 Part of the [JuliaImageRecon](https://github.com/JuliaImageRecon) family.

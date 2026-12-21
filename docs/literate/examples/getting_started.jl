@@ -4,7 +4,7 @@
 # define the scan, simulate its data and reconstruct the image with the plan `"fdk"`.
 
 using CTReco, ImagePhantoms
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide

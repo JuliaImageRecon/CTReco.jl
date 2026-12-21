@@ -7,7 +7,7 @@
 # the built-in choices, and [Filtered Back Projection](@ref) explains the filter.
 
 using CTReco, ImagePhantoms, Sinograms, CairoMakie, LinearAlgebra, Random
-using Tomograms: axiscoords
+using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 
 # We use the phantom and the scan of [Reconstruct with FDK](@ref), that is, the 3D Shepp-Logan
@@ -104,9 +104,9 @@ x_sinograms = CTReco.fdk(image, sinograms_scan, y_sinograms; redundancy)
 # and the direction across it (toward larger angles). The fan angle of a cell is computed from its
 # ray with [`cell_ray`](https://JuliaImageRecon.github.io/CTOperators.jl/dev/api/internals/).
 
-using Adapt
+using CTReco.Adapt
 using CTReco: CircularScan, redundancy_weights, redundancy_weight
-using CTOperators: cell_ray
+using CTReco.CTOperators: cell_ray
 
 struct WesargWeights <: AbstractRedundancy
   q::Float64
