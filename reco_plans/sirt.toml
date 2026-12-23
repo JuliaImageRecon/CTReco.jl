@@ -8,6 +8,15 @@ _type = "CTReco.IterativeReconstruction"
     [plan.preprocessing]
     _type = "CTReco.LineIntegralParameters"
 
+        [plan.preprocessing.dark]
+        _type = "CTReco.DarkField"
+
+        [plan.preprocessing.drift]
+        _type = "CTReco.NoDriftCorrection"
+
+        [plan.preprocessing.flat]
+        _type = "CTReco.FlatField"
+
     [plan.projection]
     _type = "CTReco.OrderedSubsetsParameters"
     subsets = 1

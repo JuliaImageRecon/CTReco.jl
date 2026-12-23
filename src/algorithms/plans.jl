@@ -32,18 +32,21 @@ x = reconstruct("fdk", data; recoSize=(128, 128, 64))
 AbstractImageReconstruction.reconstruct(name::AbstractString, data::AbstractCTData; kwargs...) =
   reconstruct(CT(), name, data; kwargs...)
 
+# The version of the parameters in plan files, raised when a saved type or property is renamed or removed
+AbstractImageReconstruction.planversion(::AbstractCTModality) = v"0.1"
+
 # Values of plan files: the types listed here, of CTReco and of the packages whose types its parameters offer. Other
 # types, such as `ArrayRedundancy` or spaces of other packages, define their own `lower` and `lift`. Penalties and
 # constraints of TomographicProblems are written by its extension for AbstractImageReconstruction.
 for T in (FullScan, ParkerWeights, CTScanner, DefaultSpace, LPS, RAS,
           NoNormalization, MeasurementBasedNormalization, SystemMatrixBasedNormalization)
-  @eval StructUtils.lower(::CT, ::$T) = Dict{String,Any}()
-  @eval StructUtils.lift(::CT, ::Type{$T}, source::AbstractDict) = $T(), source
+  @eval StructUtils.lower(::AbstractCTModality, ::$T) = Dict{String,Any}()
+  @eval StructUtils.lift(::AbstractCTModality, ::Type{$T}, source::AbstractDict) = $T(), source
 end
 
 # LaunchConfig by its fields; it has only the constructor without type parameters
-StructUtils.lower(::CT, x::LaunchConfig) = StructUtils.make(Dict{String,Any}, x)
-function StructUtils.lift(::CT, ::Type{T}, source::AbstractDict) where {T<:LaunchConfig}
-  field(name) = first(StructUtils.lift(CT(), fieldtype(T, name), source[string(name)]))
+StructUtils.lower(::AbstractCTModality, x::LaunchConfig) = StructUtils.make(Dict{String,Any}, x)
+function StructUtils.lift(m::AbstractCTModality, ::Type{T}, source::AbstractDict) where {T<:LaunchConfig}
+  field(name) = first(StructUtils.lift(m, fieldtype(T, name), source[string(name)]))
   LaunchConfig(field(:workgroupsize), field(:layout)), source
 end

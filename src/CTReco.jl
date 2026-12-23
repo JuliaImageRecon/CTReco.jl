@@ -39,7 +39,7 @@ include("core/core.jl")
 using .Iterative: jacobian, gradient!
 using .Analytic: CircularScan, redundancy_weights, redundancy_weight, fdk, circular_scan
 
-export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, CT
+export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, AbstractCTModality, CT
 export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFieldParameters, DarkField,
        ConstantDarkField, NoDarkField, AbstractFlatFieldParameters, FlatField, ConstantFlatField,
        AbstractDriftParameters, NoDriftCorrection, ReferenceCells

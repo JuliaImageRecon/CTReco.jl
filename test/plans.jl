@@ -36,6 +36,10 @@ end
   @test "fdk" in plannames(CT())
   @test testplans(CT())
   @test_throws ArgumentError CTRecoPlan("nonexistent")
+  # keywords reach the default steps of the preprocessing
+  for name in ("fbp", "fdk", "iterative", "ossart", "sart", "sirt")
+    @test (@test_logs CTRecoPlan(name; scale=2.0)).preprocessing.flat.scale == 2.0
+  end
   # a folder of plans of one's own is searched first
   dir = mktempdir()
   cp(joinpath(pkgdir(CTReco), "reco_plans", "fdk.toml"), joinpath(dir, "ownfdk.toml"))
@@ -55,6 +59,10 @@ end
     @test sprint(io -> savePlan(io, loaded, CT())) == text
     loaded
   end
+  # the version of the parameters in the header, not that of a package: the same for modalities of other packages
+  struct OwnCT <: AbstractCTModality end
+  @test AbstractImageReconstruction.planversion(OwnCT()) == AbstractImageReconstruction.planversion(CT()) == v"0.1"
+  @test occursin("version = \"0.1.0\"", sprint(io -> savePlan(io, CTRecoPlan("fdk"), CT())))
   for window in (:ramp, CTReco.fdk), redundancy in (FullScan(), ParkerWeights()),
       launch in (nothing, LaunchConfig(), LaunchConfig(; layout=(4,)), LaunchConfig(; layout=(), workgroupsize=64))
     loaded = roundtrip(CTRecoPlan("fdk"; window, redundancy, launch)).reconstruction
