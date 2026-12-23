@@ -6,6 +6,7 @@
   data = CTScan(y, g)
   reference = FDK(image, g) * y
   x = reconstruct("fdk", data; grid...)
+  @test Tomograms.dims(x) == (:x, :y, :z)[1:ndims(x)]
   @test x isa Tomogram && geometry(x) == image && parent(x) == reference
   # the keywords of FDK as parameters
   x = reconstruct("fdk", data; grid..., window=:ramp, redundancy=ParkerWeights())

@@ -68,5 +68,5 @@ function (params::FDKParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::Ab
                                 redundancy=byidentity(params.redundancy), params.window, params.cutoff,
                                 eltype=float(eltype(y)), storage=params.arrayType, params.launch)
   x = plan * adapt(params.arrayType, y)
-  Tomogram(adapt(Array, reshape(x, imagesize(plan))), image)
+  Tomogram(adapt(Array, reshape(x, imagesize(plan))), xyzdomain(image))
 end

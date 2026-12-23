@@ -36,7 +36,7 @@ include("CTData/CTData.jl")
 include("core/core.jl")
 @reexport using .Analytic
 @reexport using .Iterative
-using .Iterative: jacobian, gradient!
+using .Iterative: jacobian, gradient!, xyzdomain
 using .Analytic: CircularScan, redundancy_weights, redundancy_weight, fdk, circular_scan
 
 export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, AbstractCTModality, CT

@@ -114,6 +114,7 @@ end
   truth[5:12, 6:11, 3:6] .= 0.05f0
   y = JosephProjector(image, g) * truth
   x = reconstruct("ossart", CTScan(y, g); grid..., iterations=20)
+  @test Tomograms.dims(x) == (:x, :y, :z)[1:ndims(x)]
   @test sqrt(sum(abs2, parent(x) .- truth) / sum(abs2, truth)) < 0.2
   # the same from intensities with a flat field
   counts = CTScan(1.0f4 .* exp.(-y), g; kind=Intensities(), flatfield=fill(1.0f4, 32, 16))
