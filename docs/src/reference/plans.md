@@ -22,6 +22,6 @@ The steps `FDKParameters` and `ProjectorParameters` contain the image grid, [`Im
 ```@autodocs
 Modules = [CTReco]
 Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/grid.jl",
-         "algorithms/analytic.jl", "algorithms/iterative.jl"]
+         "algorithms/launch.jl", "algorithms/analytic.jl", "algorithms/iterative.jl"]
 Private = false
 ```

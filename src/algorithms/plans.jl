@@ -66,12 +66,3 @@ for T in (FullScan, ParkerWeights, CTScanner, DefaultSpace, LPS, RAS)
   @eval StructUtils.lower(::AbstractCTModality, ::$T) = Dict{String,Any}()
   @eval StructUtils.lift(::AbstractCTModality, ::Type{$T}, source::AbstractDict) = $T(), source
 end
-
-# LaunchConfig by its fields; it has only the constructor without type parameters
-StructUtils.lower(::AbstractCTModality, x::LaunchConfig) = StructUtils.make(Dict{String,Any}, x)
-function StructUtils.lift(m::AbstractCTModality, ::Type{T}, source::AbstractDict) where {T<:LaunchConfig}
-  # fields that the file does not have keep their defaults
-  names = filter(name -> haskey(source, string(name)), fieldnames(LaunchConfig))
-  fields = map(name -> first(StructUtils.lift(m, fieldtype(T, name), source[string(name)])), names)
-  LaunchConfig(; NamedTuple{names}(fields)...), source
-end

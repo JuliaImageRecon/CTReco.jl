@@ -51,7 +51,7 @@ These are the parameters of [`FDKParameters`](@ref), the step `reconstruction` o
 | `window` | `:hann` | the window of the ramp filter: `:ramp`, `:hann`, `:hamming`, `:cosine`, `:shepplogan` or a function |
 | `cutoff` | `1.0` | the highest frequency passed, a fraction of the Nyquist frequency |
 | `arrayType` | `Array` | the array type of the device |
-| `launch` | `nothing` | the launch of the back projection, a `LaunchConfig` ([Configure the Kernel Launch](@ref)) |
+| `launch` | `DefaultLaunch()` | how the back projection is distributed over the threads: [`DefaultLaunch`](@ref), [`TunedLaunch`](@ref) or [`CustomLaunch`](@ref) ([Configure the Kernel Launch](@ref)) |
 
 ## `"iterative"`, `"sirt"`, `"sart"`, `"ossart"`: the iterative reconstruction
 
@@ -66,7 +66,7 @@ The projector is set by [`ProjectorParameters`](@ref), the step `projection` of
 | `imagemask` | `nothing` | the voxels to reconstruct |
 | `subsets` | `"sirt"`: `1`, `"sart"`: `:views`, `"ossart"`: `10` | the ordered subsets of the views, not in `"iterative"` ([Use Ordered Subsets](@ref)) |
 | `arrayType` | `Array` | the array type of the device |
-| `launch` | `nothing` | the launch of the projector, a `LaunchConfig` ([Configure the Kernel Launch](@ref)) |
+| `launch` | `DefaultLaunch()` | how the projections are distributed over the threads: [`DefaultLaunch`](@ref), [`TunedLaunch`](@ref) or [`CustomLaunch`](@ref) ([Configure the Kernel Launch](@ref)) |
 
 The step `solverParams`, [`LeastSquaresSolverParameter`](@ref), has the solver and the step `regParams` with
 [`RegularizationParameters`](@ref).

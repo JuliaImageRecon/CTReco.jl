@@ -24,6 +24,9 @@ _type = "CTReco.IterativeReconstruction"
         [plan.projection.grid]
         _type = "CTReco.ImageGridParameters"
 
+        [plan.projection.launch]
+        _type = "CTReco.DefaultLaunch"
+
     [plan.solverParams]
     _type = "CTReco.LeastSquaresSolverParameter"
 
@@ -570,3 +573,74 @@ help = "Fits the image to the data step by step, for any scan geometry."
     target = "projection.arrayType"
     label = "Device"
     group = "Computation"
+    [[form.entries]]
+    key = "launch"
+    target = "projection.launch"
+    label = "Launch"
+    group = "Computation"
+
+        [[form.entries.choices]]
+        name = "default"
+        help = "The rules of CTOperators.jl for the device and the scan."
+        [[form.entries.choices]]
+        name = "tuned"
+        help = "Measures the fastest setting before the first reconstruction."
+
+            [form.entries.choices.value]
+            _type = "CTReco.TunedLaunch"
+
+            [[form.entries.choices.entries]]
+            key = "maxbufferMB"
+            target = "maxbufferMB"
+            label = "Largest buffer"
+            unit = "MB"
+        [[form.entries.choices]]
+        name = "custom"
+        help = "Settings for the projector."
+
+            [form.entries.choices.value]
+            _type = "CTReco.CustomLaunch"
+            backprojection = "auto"
+            forwardprojection = "auto"
+
+            [[form.entries.choices.entries]]
+            key = "forwardprojection"
+            target = "forwardprojection"
+            label = "Forward projection"
+
+                [[form.entries.choices.entries.choices]]
+                name = "automatic"
+                [[form.entries.choices.entries.choices]]
+                name = "rays"
+                value = "rays"
+                [[form.entries.choices.entries.choices]]
+                name = "blocks"
+                value = "blocks"
+            [[form.entries.choices.entries]]
+            key = "backprojection"
+            target = "backprojection"
+            label = "Back projection"
+
+                [[form.entries.choices.entries.choices]]
+                name = "automatic"
+                [[form.entries.choices.entries.choices]]
+                name = "rays"
+                value = "rays"
+                [[form.entries.choices.entries.choices]]
+                name = "voxels"
+                value = "voxels"
+            [[form.entries.choices.entries]]
+            key = "bufferMB"
+            target = "bufferMB"
+            label = "Buffer"
+            unit = "MB"
+            [[form.entries.choices.entries]]
+            key = "tile"
+            target = "tile"
+            label = "Rays per tile"
+            group = "Advanced computation options"
+            [[form.entries.choices.entries]]
+            key = "voxels"
+            target = "voxels"
+            label = "Voxels per thread"
+            group = "Advanced computation options"

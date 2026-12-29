@@ -53,6 +53,13 @@ grid(path) = [
   FormEntry(:spacing, "$path.spacing"; label="Voxel size", group="Image"),
   FormEntry(:center, "$path.center"; label="Center", group="Image")]
 device(path) = FormEntry(:arrayType, "$path.arrayType"; label="Device", group="Computation")
+function launch(plan, path, tuned, custom)
+  plan.launch = RecoPlan(DefaultLaunch)
+  FormEntry(:launch, "$path.launch"; label="Launch", group="Computation", choices=[
+    "default" => sub(plan.launch; help="The rules of CTOperators.jl for the device and the scan."),
+    "tuned" => sub(RecoPlan(TunedLaunch), tuned...; help="Measures the fastest setting before the first reconstruction."),
+    "custom" => custom])
+end
 
 function analytic(plan)
   [FormEntry(:window, "reconstruction.window"; label="Filter window", group="Filter",
@@ -60,7 +67,9 @@ function analytic(plan)
    FormEntry(:cutoff, "reconstruction.cutoff"; label="Cutoff frequency", group="Filter", limits=(0.01, 1)),
    FormEntry(:redundancy, "reconstruction.redundancy"; label="Scan range", group="Filter",
      choices=["full" => FullScan(), "short" => ParkerWeights()]),
-   grid("reconstruction.grid")..., preprocessing(plan)..., device("reconstruction")]
+   grid("reconstruction.grid")..., preprocessing(plan)..., device("reconstruction"),
+   launch(plan.reconstruction, "reconstruction", [],
+          sub(RecoPlan(CustomLaunch), FormEntry(:voxels; label="Voxels per thread"); help="Settings for the back projection."))]
 end
 function iterative(name, plan)
   solver = plan.solverParams.solver
@@ -97,7 +106,16 @@ function iterative(name, plan)
     FormEntry(:enforcePositive, "solverParams.regParams.constraints.enforcePositive"; label="Positive values", group="Regularization")]
   projector = FormEntry(:projector, "$projection.projector"; label="Projector", group="Computation",
     choices=["Joseph" => JosephProjector, "Siddon" => SiddonProjector, "distance" => DistanceDrivenProjector, "voxel" => VoxelDrivenProjector])
-  [entries; regularization; grid("$projection.grid"); preprocessing(plan); projector; device(projection)]
+  custom = sub(RecoPlan(CustomLaunch; forwardprojection=:auto, backprojection=:auto),
+    FormEntry(:forwardprojection; label="Forward projection", choices=["automatic" => :auto, "rays" => :rays, "blocks" => :blocks]),
+    FormEntry(:backprojection; label="Back projection", choices=["automatic" => :auto, "rays" => :rays, "voxels" => :voxels]),
+    FormEntry(:bufferMB; label="Buffer", unit="MB"),
+    FormEntry(:tile; label="Rays per tile", group="Advanced computation options"),
+    FormEntry(:voxels; label="Voxels per thread", group="Advanced computation options");
+    help="Settings for the projector.")
+  projecting = name == "iterative" ? plan.projection : plan.projection.projection
+  [entries; regularization; grid("$projection.grid"); preprocessing(plan); projector; device(projection);
+   launch(projecting, projection, [FormEntry(:maxbufferMB; label="Largest buffer", unit="MB")], custom)]
 end
 TEXTS = Dict(
   "fbp" => ("Filtered back projection", "Fast reconstruction of parallel-beam scans in one pass."),

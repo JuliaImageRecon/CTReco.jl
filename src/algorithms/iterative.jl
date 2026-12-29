@@ -14,17 +14,19 @@ abstract type AbstractProjectionParameters <: AbstractCTRecoParameters end
 
 """
     ProjectorParameters(; grid, projector=JosephProjector, detector=nothing, imagemask=nothing,
-                        arrayType=Array, launch=nothing)
+                        arrayType=Array, launch=DefaultLaunch())
 
 The projector of CTOperators.jl as the forward operator. `grid` chooses the grid of the image, an
 [`AbstractImageGridParameters`](@ref) such as [`ImageGridParameters`](@ref). `projector` is the type
 of the projector (`JosephProjector`, `SiddonProjector`, `DistanceDrivenProjector` or
-`VoxelDrivenProjector`), and `arrayType` the array type that selects the device. `detector`, a `DetectorSampling`, traces several rays per detector cell and averages their
-line integrals; `nothing` traces one ray per cell. `imagemask` and `launch` are keywords of the
-projector. The operator has the floating-point type of the data; the algorithm keeps the projector and
-uses it again for data of the same scan geometry and element type.
+`VoxelDrivenProjector`), and `arrayType` the array type that selects the device. `detector`, a
+`DetectorSampling`, traces several rays per detector cell and averages their line integrals; `nothing`
+traces one ray per cell. `imagemask` is a keyword of the projector, and `launch` an
+[`AbstractLaunchParameters`](@ref). The operator has the floating-point type of the
+data; the algorithm keeps the projector and uses it again for data of the same scan geometry and element type.
 """
-@parameter struct ProjectorParameters{G<:AbstractImageGridParameters,O,D,M,AT,L} <: AbstractProjectionParameters
+@parameter struct ProjectorParameters{G<:AbstractImageGridParameters,O,D,M,AT,L<:AbstractLaunchParameters} <:
+                  AbstractProjectionParameters
   grid::G
   "The model of the rays through the voxels."
   projector::Type{O} = JosephProjector
@@ -34,18 +36,20 @@ uses it again for data of the same scan geometry and element type.
   imagemask::M = nothing
   "The array type of the device, such as `CuArray` for an NVIDIA GPU."
   arrayType::Type{AT} = Array
-  "The launch of the kernels, a `LaunchConfig`."
-  launch::L = nothing
+  "How the projections are distributed over the threads of the device. It changes the computing time, not the image."
+  launch::L = DefaultLaunch()
 end
 
 function (params::ProjectorParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)
   kind = datakind(data)
   kind isa LineIntegrals ||
     throw(ArgumentError("the projector takes line integrals, the data are $(nameof(typeof(kind)))"))
-  op = @cached :algorithm params.projector(params.grid(algo, data), projection_geometry(scangeometry(data));
-                                           imagemask=byidentity(params.imagemask),
-                                           eltype=float(eltype(projections(data))), storage=params.arrayType,
-                                           params.launch)
+  image, geometry = params.grid(algo, data), projection_geometry(scangeometry(data))
+  T = float(eltype(projections(data)))
+  launch = params.launch(algo, params.projector, image, geometry; params.imagemask, eltype=T,
+                         storage=params.arrayType)
+  op = @cached :algorithm params.projector(image, geometry; imagemask=byidentity(params.imagemask), eltype=T,
+                                           storage=params.arrayType, launch)
   sampled(op; params.detector)
 end
 

@@ -35,18 +35,19 @@ AbstractImageReconstruction.perform(algo::AnalyticReconstruction, data::Abstract
 
 """
     FDKParameters(; grid, imagemask=nothing, redundancy=FullScan(), window=:hann, cutoff=1.0,
-                  arrayType=Array, launch=nothing)
+                  arrayType=Array, launch=DefaultLaunch())
 
 [`FDK`](@ref) as the reconstruction step of an [`AnalyticReconstruction`](@ref): FDK for circular
 cone beams, filtered back projection for parallel beams. `grid` chooses the grid of the image, an
 [`AbstractImageGridParameters`](@ref) such as [`ImageGridParameters`](@ref), and `arrayType` is the
-array type that selects the device; the other parameters are the keywords of [`FDK`](@ref).
+array type that selects the device. `launch` is [`DefaultLaunch`](@ref), [`TunedLaunch`](@ref) or
+[`CustomLaunch`](@ref) with `voxels`. The other parameters are the keywords of [`FDK`](@ref).
 
 The data must be [`LineIntegrals`](@ref). The result is a `Tomogram` in host memory, in the
 floating-point type of the data. The `FDK` plan, with its filter and buffers, is kept by the
 algorithm and used again for data of the same scan geometry and element type.
 """
-@parameter struct FDKParameters{G<:AbstractImageGridParameters,M,R<:AbstractRedundancy,W,AT,L} <:
+@parameter struct FDKParameters{G<:AbstractImageGridParameters,M,R<:AbstractRedundancy,W,AT,L<:AbstractLaunchParameters} <:
                   AbstractAnalyticParameters
   grid::G
   "The voxels to reconstruct, all if not given."
@@ -59,8 +60,8 @@ algorithm and used again for data of the same scan geometry and element type.
   cutoff::Float64 = 1.0
   "The array type of the device, such as `CuArray` for an NVIDIA GPU."
   arrayType::Type{AT} = Array
-  "The launch of the kernels, a `LaunchConfig`."
-  launch::L = nothing
+  "How the projections are distributed over the threads of the device. It changes the computing time, not the image."
+  launch::L = DefaultLaunch()
 
   @validate begin
     window isa Symbol && window_weight(window, 0.0) # throws for an unknown name
@@ -74,10 +75,13 @@ function (params::FDKParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::Ab
     throw(ArgumentError("FDK reconstructs line integrals, the data are $(nameof(typeof(kind)))"))
   y = projections(data)
   image = params.grid(algo, data)
+  T = float(eltype(y))
+  launch = params.launch(algo, VoxelDrivenProjector, image, scangeometry(data); params.imagemask, eltype=T,
+                         storage=params.arrayType)
   # masks and redundancy weights may be arrays too large to read for the key
   plan = @cached :algorithm FDK(image, scangeometry(data); imagemask=byidentity(params.imagemask),
                                 redundancy=byidentity(params.redundancy), params.window, params.cutoff,
-                                eltype=float(eltype(y)), storage=params.arrayType, params.launch)
+                                eltype=T, storage=params.arrayType, launch)
   x = plan * adapt(params.arrayType, y)
   Tomogram(adapt(Array, reshape(x, imagesize(plan))), xyzdomain(image))
 end

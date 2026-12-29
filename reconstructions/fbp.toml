@@ -23,6 +23,9 @@ _type = "CTReco.AnalyticReconstruction"
         [plan.reconstruction.grid]
         _type = "CTReco.ImageGridParameters"
 
+        [plan.reconstruction.launch]
+        _type = "CTReco.DefaultLaunch"
+
         [plan.reconstruction.redundancy]
         _type = "CTReco.Analytic.FullScan"
 
@@ -199,3 +202,29 @@ help = "Fast reconstruction of parallel-beam scans in one pass."
     target = "reconstruction.arrayType"
     label = "Device"
     group = "Computation"
+    [[form.entries]]
+    key = "launch"
+    target = "reconstruction.launch"
+    label = "Launch"
+    group = "Computation"
+
+        [[form.entries.choices]]
+        name = "default"
+        help = "The rules of CTOperators.jl for the device and the scan."
+        [[form.entries.choices]]
+        name = "tuned"
+        help = "Measures the fastest setting before the first reconstruction."
+
+            [form.entries.choices.value]
+            _type = "CTReco.TunedLaunch"
+        [[form.entries.choices]]
+        name = "custom"
+        help = "Settings for the back projection."
+
+            [form.entries.choices.value]
+            _type = "CTReco.CustomLaunch"
+
+            [[form.entries.choices.entries]]
+            key = "voxels"
+            target = "voxels"
+            label = "Voxels per thread"

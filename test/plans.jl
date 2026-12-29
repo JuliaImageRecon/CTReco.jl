@@ -94,11 +94,12 @@ end
   @test AbstractImageReconstruction.planversion(OwnCT()) == AbstractImageReconstruction.planversion(CT()) == v"0.1"
   @test occursin("version = \"0.1.0\"", sprint(io -> savePlan(io, CTRecoPlan("fdk"), CT())))
   for window in (:ramp, CTReco.fdk), redundancy in (FullScan(), ParkerWeights()),
-      launch in (nothing, LaunchConfig(), LaunchConfig(; layout=(4,)), LaunchConfig(; layout=(), workgroupsize=64),
-                 LaunchConfig(; forwardprojection=:blocks, backprojection=:rays, buffersize=2^20))
+      launch in (DefaultLaunch(), TunedLaunch(), TunedLaunch(; maxbufferMB=64), CustomLaunch(; voxels=4),
+                 CustomLaunch(; forwardprojection=:blocks, backprojection=:rays, bufferMB=0.5, tile=[8, 1, 8]))
     loaded = roundtrip(CTRecoPlan("fdk"; window, redundancy, launch)).reconstruction
     @test loaded.window === window && loaded.redundancy === redundancy
-    @test typeof(loaded.launch) === typeof(launch) && loaded.launch == launch
+    @test typeof(build(loaded.launch)) === typeof(launch)
+    @test all(name -> getproperty(loaded.launch, name) == getproperty(launch, name), fieldnames(typeof(launch)))
   end
   for space in (CTScanner(), DefaultSpace(), LPS(), RAS(), nothing)
     @test roundtrip(CTRecoPlan("fdk"; recoSize=(8, 8, 4), space)).reconstruction.grid.space === space
@@ -179,24 +180,57 @@ end
   g = circular_cone_beam(; angles=range(0, 2pi, 25)[1:24], dso=60, dsd=100, nu=24, nv=12, du=1.2)
   grid = (; recoSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))
   data = CTScan(rand(Float32, datasize(g)), g)
-  # the launch of the plan is the launch of the projector
-  launch = LaunchConfig(; layout=(4, 2), workgroupsize=8)
-  projection = ProjectorParameters(; grid=ImageGridParameters(; grid...), launch)
-  @test projection(IterativeReconstruction, data).launch === launch
+  # the parameters as the LaunchConfig of the projector
+  ray = CustomLaunch(; forwardprojection=:blocks, backprojection=:rays, bufferMB=0.5, tile=[4, 2])
+  config(launch; kwargs...) =
+    ProjectorParameters(; grid=ImageGridParameters(; grid...), launch, kwargs...)(IterativeReconstruction, data).launch
+  @test isnothing(config(DefaultLaunch()))
+  @test config(ray) == LaunchConfig(; forwardprojection=:blocks, backprojection=:rays, buffersize=2^19, layout=(4, 2))
+  @test config(CustomLaunch()) == LaunchConfig()
+  @test config(CustomLaunch(; tile=[])) == LaunchConfig(; layout=())
+  @test config(CustomLaunch(; voxels=4); projector=VoxelDrivenProjector) == LaunchConfig(; layout=(4,))
+  # invalid settings, and settings of the other kind of projector
+  @test_throws "must be :auto, :rays or :blocks" CustomLaunch(; forwardprojection=:voxels)
+  @test_throws "not used" CustomLaunch(; forwardprojection=:rays, backprojection=:rays, bufferMB=1)
+  @test_throws "tile" CustomLaunch(; tile=[8])
+  @test_throws "positive" TunedLaunch(; maxbufferMB=0)
+  @test_throws "positive" CustomLaunch(; voxels=0)
+  @test_throws "takes voxels" config(ray; projector=VoxelDrivenProjector)
+  @test_throws "takes tile" config(CustomLaunch(; voxels=4))
+  @test_throws "takes voxels" reconstruct("fdk", data; grid..., launch=ray)
+  # the forms
+  form = CTRecoForm("fdk"; grid..., launch="custom", voxels=4)
+  @test build(RecoPlan(form)).reconstruction.launch == CustomLaunch(; voxels=4)
+  form = CTRecoForm("ossart"; grid..., launch="tuned", maxbufferMB=64)
+  @test build(RecoPlan(form)).projection.projection.launch == TunedLaunch(; maxbufferMB=64)
+  form = CTRecoForm("iterative"; grid..., launch="custom", forwardprojection="blocks", bufferMB=0.5)
+  @test build(RecoPlan(form)).projection.launch == CustomLaunch(; forwardprojection=:blocks, bufferMB=0.5)
+  # one form for all projectors
+  form = CTRecoForm("ossart"; grid..., launch="custom", projector="voxel", voxels=4, iterations=1)
+  @test parent(reconstruct(build(RecoPlan(form)), data)) isa Array{Float32,3}
+  # algorithms of one plan and its copies measure once for the same scan and grid, and again for another grid
+  for (name, launch) in (("fdk", TunedLaunch()), ("iterative", TunedLaunch(; maxbufferMB=1)))
+    plan = CTRecoPlan(name; grid..., launch)
+    reference = parent(reconstruct(name, data; grid...))
+    for _ in 1:2
+      @test parent(reconstruct(build(copy(plan)), data)) ≈ reference
+    end
+    @test cacheinfo(plan, :launch).misses == 1
+    setAll!(plan, :recoSize, (12, 12, 8))
+    reconstruct(build(plan), data)
+    @test cacheinfo(plan, :launch).misses == 2
+  end
   for arrayType in arrayTypes
     # the launch distributes the work over the threads: the image is the same up to the order of the sums
     for (plan, kwargs, launches) in (
-        ("fdk", (;), (LaunchConfig(; layout=()), LaunchConfig(; layout=(4,)), LaunchConfig(; workgroupsize=8))),
-        ("iterative", (; iterations=2), (LaunchConfig(; layout=()), launch)),
-        ("ossart", (; iterations=2, subsets=4), (LaunchConfig(; layout=()), launch)))
+        ("fdk", (;), (CustomLaunch(; voxels=1), CustomLaunch(; voxels=4), TunedLaunch())),
+        ("iterative", (; iterations=2), (CustomLaunch(; tile=[]), ray, TunedLaunch())),
+        ("ossart", (; iterations=2, subsets=4), (CustomLaunch(; tile=[]), ray)))
       reference = parent(reconstruct(plan, data; grid..., kwargs..., arrayType))
       for launch in launches
         @test parent(reconstruct(plan, data; grid..., kwargs..., arrayType, launch)) ≈ reference
       end
     end
-    # a layout of another projector
-    @test_throws ArgumentError reconstruct("fdk", data; grid..., arrayType, launch)
-    @test_throws ArgumentError reconstruct("iterative", data; grid..., arrayType, launch=LaunchConfig(; layout=(4,)))
   end
   # only the listed types are saved: not a space of another package
   struct OwnSpace <: Tomograms.AbstractSpace end

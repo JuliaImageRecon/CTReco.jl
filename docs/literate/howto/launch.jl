@@ -1,81 +1,81 @@
 # # Configure the Kernel Launch
 #
 # The projectors of CTOperators.jl run as kernels: small functions that the device executes for
-# every ray or voxel, with many threads at once. How the rays and voxels are distributed over the
-# threads affects the computing time, and the fastest distribution depends on the device. The
-# defaults work on every device. This guide shows how to set the distribution and how to compare
-# several settings on your own device.
+# every ray or voxel, with many threads at once. How the work is distributed over the threads
+# affects the computing time, but not the image apart from rounding. The setting `launch` chooses the
+# distribution. The default follows rules that work on every device, so most reconstructions do not
+# need this guide. It helps if you reconstruct many scans of the same kind or if the GPU runs out of memory.
 
 using CTReco
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 61)[1:60], dso=200, dsd=400, nu=64, nv=32, du=2.0)
 data = CTScan(rand(Float32, datasize(geometry)), geometry);
 
-# ## Setting the launch
+# ## Tuning for a scan
 #
-# Every plan has the parameter `launch`, which takes a `LaunchConfig` of CTOperators.jl. Two of its
-# settings distribute the work:
-#
-# - `layout` is the part of the work that stays together. Its meaning depends on the projector.
-# - `workgroupsize` is the number of threads in a workgroup, a group of threads that run together
-#   on one part of the device.
-#
-# A setting that is left out keeps its default.
-#
-# The back projection of FDK is voxel-driven. Its layout `(R,)` gives each thread a run of `R`
-# neighboring voxels along `x`:
+# With `"tuned"`, `CTOperators.tune` times a few settings for the scan, the image grid and the device before
+# the first reconstruction, and the fastest one is used:
 
-x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch=LaunchConfig(; layout=(4,)));
+x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="tuned", cache=true);
 
-# The iterative plans use the `JosephProjector` by default. Like the `SiddonProjector` and the
-# `DistanceDrivenProjector`, it computes one ray per thread. The layout `(tu, tv)` of these
-# projectors groups the rays into tiles of `tu × tv` detector cells, so that neighboring threads
-# read neighboring voxels. With `()`, the threads take the rays in the order of the data:
-
-x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch=LaunchConfig(; layout=(8, 4)));
-
-# If `workgroupsize` is not given, each tile is one workgroup, as long as the device allows
-# workgroups of this size. With `projector=VoxelDrivenProjector`, the iterative plans take the
-# layout `(R,)`. A layout that does not fit the projector throws an error.
+# With `cache=true`, later calls use the result again for the same reconstruction, scan geometry, image grid
+# and device. Without it, each call tunes again. Tuning takes longer than a single reconstruction with FDK, so it
+# pays off for repeated reconstructions. No other program should use the device meanwhile, because it would change
+# the measured times.
 #
-# ## Measuring the fastest setting
+# ## Limiting the memory
 #
-# `CTOperators.tune` times a few settings for a projector, an image and a scan, and returns the fastest.
-# Besides the layout, a `LaunchConfig` sets how the ray-driven projectors project forward and back, and how much
-# memory they use for it on a GPU:
+# On a GPU, the projectors of the iterative reconstructions can use a buffer, which makes them faster
+# but takes memory. `maxbufferMB` limits the buffer that tuning may choose, in MB:
+
+x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch="tuned", maxbufferMB=64,
+                cache=true);
+
+# ## Choosing the settings by hand
+#
+# With `"custom"`, the settings are given directly. Settings that are left out follow the default rules.
+# The form shows which ones there are:
+
+form = CTRecoForm("ossart"; launch="custom")
+
+# `forwardprojection="blocks"` projects the image in blocks of layers, and `backprojection="voxels"` collects the
+# rays for each voxel. Both are often faster for large images on GPUs and use the buffer of `bufferMB`.
+# With `"rays"` for both, the projector needs no buffer, which saves the most memory:
+
+x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch="custom",
+                forwardprojection="rays", backprojection="rays");
+
+# `tile` gives the number of detector columns, rows and views whose rays run together on one part of the
+# device, so that neighboring threads read neighboring voxels. It is for the projectors that trace rays.
+#
+# The threads of the `VoxelDrivenProjector` go over the voxels instead and need no buffer. Its setting is `voxels`, the
+# number of neighboring voxels that each thread computes. FDK back projects with it, so this is its only setting:
+
+x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="custom", voxels=4);
+
+# ## Keeping a tuned setting
+#
+# With `cache=true`, the result of tuning is kept until Julia is closed. To use it in later sessions, call
+# `CTOperators.tune` and store its result in a form. For FDK, it is measured with the
+# `VoxelDrivenProjector`, and the layout contains the number of voxels per thread:
 
 image = GridGeometry((48, 48, 24); center=(0, 0, 0))
-launch = CTOperators.tune(JosephProjector, image, geometry; eltype=Float32)
-x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch);
+config = CTOperators.tune(VoxelDrivenProjector, image, geometry)
+form = CTRecoForm("fdk"; recoSize=(48, 48, 24), launch="custom", voxels=only(config.layout))
+file = joinpath(mktempdir(), "fdk_tuned.toml")
+saveForm(file, form, CT())
+x = reconstruct(file, data);
 
-# The result belongs to this type of projector, so it is measured again for FDK, with
-# `VoxelDrivenProjector`. For a GPU, add its array type, for example `storage=CuArray`. The keyword
-# `maxbuffer` limits the memory in bytes.
+# For a GPU, add its array type to `tune`, for example `storage=CuArray`. The fastest setting depends on the device,
+# the projector and the size of the scan and the image, so tune again when one of them changes.
 #
-# ## Comparing settings by hand
+# ## Using the parameters in a plan
 #
-# The launch changes the computing time, but not the image apart from rounding. To choose a
-# setting, time the reconstruction with each candidate. The first call compiles the code and is not
-# timed, and the minimum over several calls is the least affected by other programs:
+# In a plan, the choices are the parameters [`DefaultLaunch`](@ref), [`TunedLaunch`](@ref) and [`CustomLaunch`](@ref):
 
-function besttime(plan, data; repeats=3, kwargs...)
-  reconstruct(plan, data; kwargs...)
-  return minimum(@elapsed(reconstruct(plan, data; kwargs...)) for _ in 1:repeats)
-end
+plan = CTRecoPlan("ossart"; recoSize=(48, 48, 24), iterations=2, launch=CustomLaunch(; tile=[8, 8]))
+x = reconstruct(build(plan), data);
 
-layouts = [(), (2,), (4,), (8,)]
-times = [besttime("fdk", data; recoSize=(48, 48, 24), launch=LaunchConfig(; layout)) for layout in layouts]
-fastest = LaunchConfig(; layout=layouts[argmin(times)])
-x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch=fastest);
-
-# For a GPU, add its array type, for example `arrayType=CuArray`, to both calls. The times are
-# complete there too, because `reconstruct` returns the image on the CPU and therefore waits for
-# the GPU. Candidates for the iterative plans are tiles such as `(4, 4)`, `(8, 8)` and `(16, 8)`.
-#
-# Use an image and a scan of the size you want to reconstruct, because the fastest setting can
-# depend on it. It also depends on the device and the projector, so compare again when one of them
-# changes.
-#
 # [Workgroups, Ray Order and Runs of Voxels](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/launch/)
 # of CTOperators.jl explains why the launch affects the computing time. The docstring of
-# `LaunchConfig` lists the defaults.
+# `LaunchConfig` there lists the default rules.

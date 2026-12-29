@@ -44,6 +44,7 @@ export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFiel
        ConstantDarkField, NoDarkField, AbstractFlatFieldParameters, FlatField, ConstantFlatField,
        AbstractDriftParameters, NoDriftCorrection, ReferenceCells
 export AbstractImageGridParameters, ImageGridParameters
+export AbstractLaunchParameters, DefaultLaunch, TunedLaunch, CustomLaunch
 export AbstractAnalyticParameters, AnalyticReconstruction, FDKParameters
 export AbstractProjectionParameters, ProjectorParameters, OrderedSubsetsParameters, RegularizationParameters,
        AbstractPenaltyParameters, AbstractConstraintParameters, ConstraintParameters,

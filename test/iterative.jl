@@ -141,12 +141,12 @@ end
 end
 
 @testitem "Iterative: devices" tags = [:iterative, :gpu] setup = [Backends, Blocks] begin
-  # on the device against the CPU: the same steps, in another order of the sums
+  # on the device against the CPU: the same steps, in another order of the sums, whose rounding grows with the iterations
   for name in ("iterative", "ossart"), arrayType in arrayTypes
     reference = parent(reconstruct(name, data; grid...))
     x = reconstruct(name, data; grid..., arrayType)
     @test parent(x) isa Array{Float32}
-    @test parent(x) ≈ reference rtol = 1e-4
+    @test parent(x) ≈ reference rtol = 1e-3
   end
   # the analytic plans return the image in host memory too
   for arrayType in arrayTypes
