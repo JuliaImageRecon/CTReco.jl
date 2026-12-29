@@ -49,12 +49,13 @@ nothing #hide
 # ## Reconstructing with FDK and OS-SART
 #
 # FDK computes the image in one pass. OS-SART is an iterative method that updates the image from one
-# subset of the views at a time. Here it makes 10 passes through the views in 10 subsets, and a
-# constraint keeps the image positive. [Analytic or Iterative?](@ref) compares the two kinds of
+# subset of the views at a time. Here it makes 10 passes through the views (`iterations`), and a
+# constraint keeps the image positive. The views are divided into 10 subsets, the default of
+# `subsets` ([Use Ordered Subsets](@ref)). [Analytic or Iterative?](@ref) compares the two kinds of
 # methods.
 
 x_fdk = reconstruct("fdk", data; grid...)
-x_ossart = reconstruct("ossart", data; grid..., iterations=10, constraints=[PositiveProjection()]);
+x_ossart = reconstruct("ossart", data; grid..., iterations=10, enforcePositive=true);
 
 # The figure shows the axial slice through the middle and the sagittal slice through the axis. The
 # gray scale from 0.95 to 1.05 makes the small contrasts inside the skull visible. The titles show
@@ -68,8 +69,7 @@ nothing #hide
 # ![Axial and sagittal slices of the phantom and of both reconstructions](cone_beam_slices.png)
 
 # The parameters of both plans are set by name. Examples are the window of the filter for FDK
-# (`window=:ramp`), the subsets and passes for OS-SART, and penalties such as `TV(λ)` for any
-# iterative plan. FDK needs one filtering and one back projection, while OS-SART needs 10
+# (`window=:ramp`) and the subsets and passes for OS-SART. FDK needs one filtering and one back projection, while OS-SART needs 10
 # projections and back projections of all views in this example.
 #
 # ## Reading the error
@@ -88,16 +88,16 @@ nothing #hide
 # white in every image and hides these errors. The relative error sums the squares of all
 # differences, and the skull dominates it. The Hann window of FDK blurs the edges of the skull,
 # while OS-SART keeps them sharper. Inside the head, at least two voxels away from other tissue, the
-# root mean square errors of the two are close:
+# root mean square errors of the two are close. `interior_error` and `ssim` below are helper
+# functions of this documentation:
 
 (FDK=interior_error(x_fdk, x_true), OSSART=interior_error(x_ossart, x_true))
 
 # In this region, the errors of OS-SART alternate from voxel to voxel, which the narrow gray scale
 # makes visible as a pattern. The SSIM (Wang et al. 2004) compares the mean, the contrast and the
 # structure of small neighborhoods, and is 1 for equal images. The titles show the SSIM of the
-# slices as displayed, with the values cut off at the ends of the gray scale. It is therefore
-# affected by the visible pattern, and FDK has the higher value. In a gray scale from 0 to 2, which
-# includes the skull, OS-SART has the higher value:
+# slices as displayed, so the visible pattern lowers it for OS-SART. In a gray scale from 0 to 2,
+# which includes the skull, OS-SART has the higher value:
 
 (FDK=round(ssim(parent(x_fdk)[:, :, 25], x_true[:, :, 25], (0, 2)); digits=2),
  OSSART=round(ssim(parent(x_ossart)[:, :, 25], x_true[:, :, 25], (0, 2)); digits=2))

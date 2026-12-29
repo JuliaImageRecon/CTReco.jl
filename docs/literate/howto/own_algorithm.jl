@@ -19,8 +19,9 @@ nothing #hide
 # ## Writing the algorithm
 #
 # Each field of the algorithm is a step of CTReco: the preprocessing, the FDK reconstruction that
-# computes the start image, the projector and the solver. Because the fields have abstract type
-# bounds, each step can be replaced by another one of the same kind. `@reconstruction` comes from
+# computes the start image, the projector and the solver. The first three have abstract
+# type bounds, so they can be replaced by other steps of the same kind. In the last one, the solver and
+# the penalties can be replaced. `@reconstruction` comes from
 # AbstractImageReconstruction.jl and makes the struct an algorithm with keyword constructor;
 # `reconstruct(algo, data)` runs its method `perform`.
 #
@@ -49,7 +50,7 @@ function AbstractImageReconstruction.perform(algo::StartedReconstruction, data::
   lines = algo.preprocessing(StartedReconstruction, data)
   x0 = algo.start(StartedReconstruction, lines)
   A = algo.projection(StartedReconstruction, lines)
-  spec, penalties, constraints = algo.solverParams(StartedReconstruction)
+  spec, penalties, constraints = algo.solverParams(StartedReconstruction, A)
   solve(CTProblem(A, projections(lines); x0, penalties, constraints), spec)
 end
 
@@ -74,14 +75,14 @@ data = CTScan(JosephProjector(fine, geometry) * voxelized(fine), geometry);
 
 voxels = ImageGridParameters(; grid...)
 algo = StartedReconstruction(; start=FDKParameters(; grid=voxels), projection=ProjectorParameters(; grid=voxels),
-                             solverParams=LeastSquaresSolverParameter(; iterations=3))
+                             solverParams=LeastSquaresSolverParameter(; solver=CGNRSpec(; iterations=3)))
 x = reconstruct(algo, data);
 
 # ## Calling it by name
 #
 # A plan file contains the structure of the algorithm, that is, the type of each step, and the
 # values that are set. Parameters that are not in the file keep their defaults or have to be set when
-# the plan is used. We save the plan of the algorithm without its values, `clear!` removes them.
+# the plan is used. We save the plan of the algorithm without its values, which `clear!` removes.
 # Plan files name types by their module, so the module of the new types is registered with the
 # modality [`CT`](@ref) first:
 
@@ -93,12 +94,14 @@ savePlan(joinpath(dir, "started.toml"), plan, CT())
 print(read(joinpath(dir, "started.toml"), String))
 
 # CTReco looks for plans in the folders of the registry of `CT`. A package adds its folder and its
-# module in its `__init__` function:
+# module in its `__init__` function, as shown in [Add a Solver](@ref):
 
 addplans!(CT(), dir)
+nothing #hide
 
 # The algorithm then works like the plans of CTReco. A keyword sets the parameter in every step that
-# has it. Here, `recoSize` and `spacing` set the image grid of FDK and of the projector.
+# has it. Here, `recoSize` and `spacing` set the image grid of FDK and of the projector. The plan has no
+# form, so choices such as `solver="FISTA"` need one, see "Offering it in a form" in [Add a Solver](@ref).
 
 x_started = reconstruct("started", data; grid..., iterations=3)
 x_fdk = reconstruct("fdk", data; grid...)
@@ -121,4 +124,4 @@ nothing #hide
 #
 # - [Add Parameters of Your Own](@ref) shows how to replace a single step of an existing algorithm.
 # - [Reconstruction as an Inverse Problem](@ref) explains the optimization problem and its solvers.
-# - [Configure a Reconstruction with Plans](@ref) describes plans in more detail.
+# - [Configure a Reconstruction](@ref) describes plans in more detail.

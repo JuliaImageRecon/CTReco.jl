@@ -45,6 +45,43 @@ extrema(lines(NoDriftCorrection())), extrema(lines(TubeCurrent(; current, air=1.
 
 x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air=1.0));
 
+# ## Building penalties for the image
+#
+# `penalties` of the iterative reconstruction is usually a list, such as `[TV(0.01)]`. A penalty that
+# depends on the image grid is a subtype of [`AbstractPenaltyParameters`](@ref) instead. As an example, we know that the
+# object lies within a radius, and penalize attenuation outside of it. The penalty contains an operator, here the
+# matrix `W` that keeps only the pixels of a slice outside. `storage(ctx)` is the vector type of the reconstruction, so the operator also
+# works on a GPU and in another precision:
+
+using LinearAlgebra
+using CTReco.Tomograms: axiscoords
+
+@parameter struct WithinRadius <: AbstractPenaltyParameters
+  "The radius of the object around the origin, in the unit of the scan geometry."
+  radius::Float64
+  "The strength of the penalty. Larger numbers keep the outside closer to zero."
+  lambda::Float64 = 1.0
+end
+
+function (params::WithinRadius)(::Type{<:AbstractCTRecoAlgorithm}, image::GridGeometry, ctx::Context)
+  outside = [hypot(x, y) > params.radius for x in axiscoords(image, 1), y in axiscoords(image, 2)]
+  W = Diagonal(storage(ctx)(vec(outside)))
+  [Transformed(W, L2(params.lambda))]
+end
+
+# The scan is a disk with a radius of 8 and 15 views. The largest attenuation outside the radius is about four times smaller
+# with the penalty:
+
+grid = (; recoSize=(32, 32), spacing=(1, 1))
+image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0))
+radius = [hypot(x, y) for x in axiscoords(image, 1), y in axiscoords(image, 2)]
+views = parallel_beam(; angles=range(0, pi, 16)[1:15], nu=48, nv=1, du=1.0)
+disk = CTScan(JosephProjector(image, views) * Float32.(radius .<= 8), views)
+
+largest(; kwargs...) =
+  maximum(abs, reconstruct("iterative", disk; grid..., solver="ADMM", iterations=20, kwargs...)[radius .> 9])
+largest(), largest(; penalties=WithinRadius(; radius=9, lambda=10))
+
 # ## Replacing other steps
 #
 # Every step can be replaced in this way:
@@ -57,6 +94,9 @@ x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air
 # | the whole preprocessing (`preprocessing`) | [`AbstractPreprocessingParameters`](@ref) | `(params)(algo, data)`, data of line integrals |
 # | the image grid (`grid`) | [`AbstractImageGridParameters`](@ref) | `(params)(algo, data)`, a `GridGeometry` |
 # | the analytic step (`reconstruction`) | [`AbstractAnalyticParameters`](@ref) | `(params)(algo, data)`, a `Tomogram` |
+# | the penalties (`penalties`) | [`AbstractPenaltyParameters`](@ref) | `(params)(algo, image, ctx)`, a list of penalties |
+# | the constraints (`constraints`) | [`AbstractConstraintParameters`](@ref) | `(params)(algo, image, ctx)`, a list of constraints |
+# | the solver (`solver`) | `TomographicProblems.AbstractLinearSolverSpec` | the interface of a solver, see [Add a Solver](@ref) |
 # | the projector (`projection`) | [`AbstractProjectionParameters`](@ref) | `(params)(algo, data)`, an operator for [`CTProblem`](@ref) |
 #
 # A new redundancy weighting of FDK is a subtype of [`AbstractRedundancy`](@ref) instead, see
@@ -67,4 +107,6 @@ x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air
 #
 # Plan files contain the type of each parameter and the module that defines it. To store or load a
 # plan with the new type, register its module with the modality [`CT`](@ref), for example
-# `addmodule!(CT(), MyCorrections)` for a package `MyCorrections` that defines `TubeCurrent`.
+# `addmodule!(CT(), MyCorrections)` for a package `MyCorrections` that defines `TubeCurrent`. Numbers,
+# strings, arrays of them and other parameters can be stored directly. For a field of another type, define how it is
+# written and read, as for the calibration file in [Correct Dark Field, Flat Field and Drift](@ref).

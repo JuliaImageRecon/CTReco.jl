@@ -14,7 +14,7 @@ of the orbit. Both methods require:
 
 - **a circular orbit**: the source moves on a circle about the rotation axis. CTReco rejects helical
   scans, tomosynthesis and scans along other paths.
-- **a sufficient angular range**: the scan covers a full turn, or at least half a turn plus the fan
+- **a sufficient angular range**: the scan covers a full turn (parallel beams: half a turn), or at least half a turn plus the fan
   angle with [`ParkerWeights`](@ref) ([Short Scans](@ref)).
 - **enough views**: with few views, the missing directions cause streaks in the image
   ([Sparse Views](@ref)).
@@ -34,7 +34,7 @@ CTOperators.jl ([Reconstruction as an Inverse Problem](@ref)). It works for any 
 projector supports and needs no weights for lines measured twice. It can also use information that
 is not contained in the data:
 
-- **constraints**, such as a positive image (`PositiveProjection()`);
+- **constraints**, such as a positive image (`enforcePositive=true`);
 - **penalties**, such as total variation (`TV(λ)`), which favor images with certain properties. They
   help when few views or a limited arc do not determine the image uniquely;
 - **a finer model of the measurement**, such as several rays per detector cell
@@ -47,11 +47,22 @@ to many iterations.
 
 | scan | analytic | iterative |
 |:-----|:---------|:----------|
-| circular, full turn, many views | `"fdk"`: one pass | any plan, with constraints and penalties |
+| circular, full turn, many views | `"fdk"`: one pass | constraints and penalties |
 | circular, short scan | `"fdk"` with `redundancy=ParkerWeights()` | no weights needed, also for less than a short scan |
-| helical, tomosynthesis, any other path | not applicable | `"ossart"` and others |
+| helical, tomosynthesis, any other path | not applicable | any iterative plan |
 | few views or a limited arc | streaks | constraints and penalties such as `TV(λ)` |
 | large detector cells | not modeled | `detector=DetectorSampling(...)` |
+
+The iterative plans work for the same scans and differ in the method:
+
+| need | plan |
+|:-----|:-----|
+| a positive image in few passes | `"ossart"` with `enforcePositive=true` |
+| updates with all views in each step, slow with little noise | `"sirt"` |
+| updates after every view | `"sart"` |
+| least squares, optionally with an `L2` penalty | `"iterative"` (its default solver CGNR) |
+| one penalty such as `TV(λ)` | `"iterative"` with `solver="FISTA"` |
+| several penalties | `"iterative"` with `solver="ADMM"` |
 
 An iterative method can also start from the analytic image ([Reconstruct with FDK](@ref) shows this
 with CGNR).

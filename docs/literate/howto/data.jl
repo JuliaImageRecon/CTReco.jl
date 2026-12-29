@@ -13,7 +13,8 @@ using CTReco, Sinograms
 # The geometry of the scan comes from CTOperators.jl (exported by CTReco), for example a circular
 # cone-beam scan with 360 views and a detector of 256 × 128 cells. The array of values must have the
 # data size of the geometry, that is, the number of cells in a detector row (along `u`), the number
-# of cells in a detector column (along `v`) and the number of views.
+# of cells in a detector column (along `v`) and the number of views. [Parameters of a Scan](@ref)
+# introduces the keywords, and [Coordinates and Conventions](@ref) defines them exactly.
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 361)[1:360], dso=500, dsd=1000, nu=256, nv=128, du=1.0)
 datasize(geometry)
@@ -39,8 +40,8 @@ data = CTScan(counts, geometry; kind=Intensities(), darkfield=dark, flatfield=fl
 
 # The plans convert intensities to line integrals before the reconstruction. By default, they use
 # the dark and the flat field of the data. [Correct Dark Field, Flat Field and Drift](@ref) shows
-# the options. If the data contain no such fields, they are set as parameters. For example,
-# `flat=ConstantFlatField(1e4)` sets a known intensity without the object.
+# the options. Without a dark field, no offset is subtracted. A flat
+# field is required, from the data or as a parameter. For example, `flat=ConstantFlatField(; value=1e4)` sets a known intensity without the object.
 #
 # ## Catching wrong sizes
 #

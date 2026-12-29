@@ -2,8 +2,8 @@
 #
 # A reconstructed image has a position. Its grid states where every voxel lies, and in which
 # coordinates. This page explains where the grid comes from, what the defaults of its parameters
-# mean, and what the space of an image says about it. [Choose the Image Grid](@ref) shows how to set
-# the parameters.
+# mean, and what the space of an image says about it. [Coordinates and Conventions](@ref)
+# describes the axes, and [Choose the Image Grid](@ref) shows how to set the parameters.
 
 using CTReco
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
@@ -39,7 +39,9 @@ nothing #hide
 
 # With a centered detector, every view sees the whole circle. Some scanners shift the detector to one
 # side. One view then sees only a little more than half of the object, and the other side is seen
-# from the opposite direction. The region is wider, but only a full turn measures all of it.
+# from the opposite direction. The region is wider, but only a full turn measures all of it. FDK
+# needs detectors that cover the object in every view, so such scans need an iterative reconstruction or
+# weights of their own ([`ArrayRedundancy`](@ref)).
 #
 # Along the axis, the region is as high as the detector scaled to the rotation axis, that is,
 # `nv * dv * dso / dsd`. The rays of a cone beam diverge, so near the top and the bottom of the image

@@ -43,8 +43,8 @@ nothing #hide
 # then with four. `RegularPoints(4, 1)` divides each cell into four subcells and places a ray at the
 # center of each one. In 2D, all rays stay in the plane of the image:
 
-x_one = reconstruct("sart", data; grid..., iterations=10, constraints=[PositiveProjection()])
-x_four = reconstruct("sart", data; grid..., iterations=10, constraints=[PositiveProjection()],
+x_one = reconstruct("sart", data; grid..., iterations=10, enforcePositive=true)
+x_four = reconstruct("sart", data; grid..., iterations=10, enforcePositive=true,
                      detector=DetectorSampling(RegularPoints(4, 1)));
 
 # The images are shown in a gray scale from 0 to 0.4. The titles show the relative error and the

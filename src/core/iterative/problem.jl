@@ -10,7 +10,7 @@ xyzdomain(grid::GridGeometry{N}) where {N} = ImageDomain(grid; axes=NamedTuple{(
 """
     CTProblem(A, y; x0=nothing, penalties=(), constraints=())
 
-The problem `min ||A x - y||^2 + penalties(x)` subject to the constraints, as a `TomographicProblem`
+The problem `min 1/2 ||A x - y||^2 + penalties(x)` subject to the constraints, as a `TomographicProblem`
 of TomographicProblems.jl. `A` is an operator of CTOperators.jl, a projector or a sampled operator, or the
 [`OrderedSubsets`](@ref) of one. `y` are the line integrals, of the data size of `A`. The problem
 uses the element type and the device of `A`, and the result of `solve` is a `Tomogram` on the image
@@ -34,11 +34,12 @@ function CTProblem(s::OrderedSubsets, y::AbstractArray; x0=nothing, penalties=()
   # the rows of the blocks: the views of the first subset first
   b = scandata(s.full, y)[:, :, reduce(vcat, s.views)]
   term = DataTerm(; A=s.blocks, b=devicevector(s.full, b), x0=startimage(s.full, x0))
-  TomographicProblem(xyzdomain(imagegrid(s.full)), term; penalties, constraints)
+  TomographicProblem(xyzdomain(imagegrid(s)), term; penalties, constraints)
 end
 
 # the image grid of an operator; a sampled operator holds one projector per sample, all on one grid
 imagegrid(A::AbstractCTOperator) = image_geometry(A)
+imagegrid(s::OrderedSubsets) = imagegrid(s.full)
 imagegrid(A::Union{SampleSum,SampleStack}) = image_geometry(first(A.ops))
 
 # the data in the data size of the operator

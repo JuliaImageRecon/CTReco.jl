@@ -27,14 +27,27 @@ with `D` a number or an array of the size of the detector or of the projections,
 abstract type AbstractDarkFieldParameters <: AbstractCTRecoParameters end
 
 """
-    DarkField()
+    DarkField(; scan=nothing)
 
-The dark field of the data ([`darkfield`](@ref)) as the offset, or no offset if the data has none.
+The measured dark field ([`darkfield`](@ref)) as the offset. By default it is that of the data, or no offset if the data
+has none. `scan` is another [`AbstractCTData`](@ref) with the dark field, such as a separate calibration measurement.
 """
-@parameter struct DarkField <: AbstractDarkFieldParameters end
-function (::DarkField)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData, ::Type{T}) where {T}
-  dark = darkfield(data)
+@parameter struct DarkField{S<:Union{Nothing,AbstractCTData}} <: AbstractDarkFieldParameters
+  "A separate measurement with the dark field, otherwise that of the data."
+  scan::S = nothing
+end
+function (params::DarkField)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData, ::Type{T}) where {T}
+  dark = calibrationfield(darkfield, "dark field", params.scan, data)
   dark === nothing ? zero(T) : T.(dark)
+end
+
+# The field of the calibration `scan`, or that of the data if there is none
+calibrationfield(field, name, ::Nothing, data) = field(data)
+function calibrationfield(field, name, scan, data)
+  values = field(scan)
+  values === nothing && throw(ArgumentError("the calibration scan has no $name"))
+  check_field(values, name, scangeometry(data), size(projections(data)))
+  values
 end
 
 """
@@ -43,6 +56,7 @@ end
 A known offset `value` of every cell, instead of the dark field of the data.
 """
 @parameter struct ConstantDarkField <: AbstractDarkFieldParameters
+  "The signal of every detector cell without radiation."
   value::Float64
 end
 (params::ConstantDarkField)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, ::Type{T}) where {T} = T(params.value)
@@ -71,20 +85,25 @@ number or an array of the size of the detector or of the projections.
 abstract type AbstractFlatFieldParameters <: AbstractCTRecoParameters end
 
 """
-    FlatField(; scale=1.0)
+    FlatField(; scan=nothing, scale=1.0)
 
-The flat field of the data ([`flatfield`](@ref)), the air scan, times `scale`: `scale (F - D)`. If
+The measured flat field ([`flatfield`](@ref)), the air scan, times `scale`: `scale (F - D)`. By default it is that of the
+data. `scan` is another [`AbstractCTData`](@ref) with the flat field, such as a separate calibration measurement. If
 the air scan was taken with another tube current or exposure time than the object scan, `scale` is
 their ratio, for example the current-time product (mAs) of the object scan over that of the air scan.
-Data without a flat field need [`ConstantFlatField`](@ref).
+Data without a flat field need `scan` or [`ConstantFlatField`](@ref).
 """
-@parameter struct FlatField <: AbstractFlatFieldParameters
+@parameter struct FlatField{S<:Union{Nothing,AbstractCTData}} <: AbstractFlatFieldParameters
+  "A separate measurement with the flat field, otherwise that of the data."
+  scan::S = nothing
+  "Corrects a different exposure of the flat field and the scan."
   scale::Float64 = 1.0
 end
 function (params::FlatField)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData, dark)
-  flat = flatfield(data)
+  flat = calibrationfield(flatfield, "flat field", params.scan, data)
   flat === nothing &&
-    throw(ArgumentError("the data have no flat field: give the intensity without the object with ConstantFlatField"))
+    throw(ArgumentError("the data have no flat field: give a calibration scan that has one, or the intensity without " *
+                        "the object with ConstantFlatField"))
   T = eltype(dark)
   @. T(params.scale) * (T(flat) - dark)
 end
@@ -96,6 +115,7 @@ The same intensity `value` without the object in every cell, as measured, before
 subtracted: for data without a flat field, such as simulated counts.
 """
 @parameter struct ConstantFlatField <: AbstractFlatFieldParameters
+  "The intensity in every detector cell without an object."
   value::Float64
 end
 (params::ConstantFlatField)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, dark) = eltype(dark)(params.value) .- dark
@@ -131,7 +151,9 @@ detector: every view is divided by the mean transmitted fraction of its cells in
 `columns` (indices `u`) and `rows` (indices `v`, all rows with `nothing`), which is 1 without drift.
 """
 @parameter struct ReferenceCells{C,R} <: AbstractDriftParameters
+  "The detector columns that no ray through the object reaches."
   columns::C
+  "The detector rows of these cells, all if not given."
   rows::R = nothing
 end
 function (params::ReferenceCells)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, ratio)
@@ -167,9 +189,13 @@ reconstruct("fdk", data; recoSize, flat=FlatField(scale=2.0), drift=ReferenceCel
 """
 @parameter struct LineIntegralParameters{D<:AbstractDarkFieldParameters,F<:AbstractFlatFieldParameters,
                                          R<:AbstractDriftParameters} <: AbstractPreprocessingParameters
+  "The signal of the detector without radiation. Only for measured intensities."
   dark::D = DarkField()
+  "The intensity without an object. Only for measured intensities."
   flat::F = FlatField()
+  "Changes of the intensity of the tube during the scan. Only for measured intensities."
   drift::R = NoDriftCorrection()
+  "The smallest transmitted fraction, which replaces smaller ones before the logarithm."
   floor::Float64 = 1e-6
 end
 

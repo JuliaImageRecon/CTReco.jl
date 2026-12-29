@@ -29,12 +29,15 @@
   @test_throws ArgumentError reconstruct("fdk", CTScan(y, g; kind=Intensities()); grid...)
   step = FDKParameters(; grid=ImageGridParameters(; grid...))
   @test_throws ArgumentError step(AnalyticReconstruction, CTScan(y, g; kind=Intensities()))
+  # wrong settings of the filter are found by build, with their paths
+  err = try build(CTRecoPlan("fdk"; grid..., window=:hanning, cutoff=2)) catch e; e end
+  @test err isa PlanErrors && [e.path for e in err.errors] == ["reconstruction.window", "reconstruction.cutoff"]
   # the FDK step in another algorithm
   @test parent(step(IterativeReconstruction, data)) == reference
 end
 
 @testitem "Plans: files and modules" tags = [:plans] begin
-  @test "fdk" in plannames(CT())
+  @test "fdk" in CTRecoPlans()
   @test testplans(CT())
   @test_throws ArgumentError CTRecoPlan("nonexistent")
   # keywords reach the default steps of the preprocessing
@@ -43,10 +46,36 @@ end
   end
   # a folder of plans of one's own is searched first
   dir = mktempdir()
-  cp(joinpath(pkgdir(CTReco), "reco_plans", "fdk.toml"), joinpath(dir, "ownfdk.toml"))
+  cp(joinpath(pkgdir(CTReco), "reconstructions", "fdk.toml"), joinpath(dir, "ownfdk.toml"))
   addplans!(CT(), dir)
-  @test "ownfdk" in plannames(CT())
+  @test "ownfdk" in CTRecoPlans()
   @test CTRecoPlan("ownfdk") isa RecoPlan{<:AnalyticReconstruction}
+  # every plan has a form, and its settings with choices start with one of them
+  @test getproperty.(CTRecoForms(), :name)[end-5:end] == ["fbp", "fdk", "iterative", "ossart", "sart", "sirt"]
+  for name in ("fbp", "fdk", "iterative", "ossart", "sart", "sirt")
+    form = CTRecoForm(name; recoSize=(8, 8))
+    @test build(form) isa CTReco.AbstractCTRecoAlgorithm
+    @test all(e -> isempty(e.choices) || !isnothing(AbstractImageReconstruction.choice(form, e.key)), form)
+    @test all(e -> !isnothing(e.help), form)
+  end
+  # a choice of the preprocessing has settings of its own
+  form = CTRecoForm("fdk"; recoSize=(8, 8, 4), dark="constant", darkValue=100, flat="constant", flatValue=1e5)
+  pre = build(form).preprocessing
+  @test pre.dark.value == 100 && pre.flat.value == 1e5 && !haskey(form, :scale)
+  @test_throws PlanError form.window = "Han"
+  # the solvers, each with its own settings, or a spec with keywords for its options
+  form = CTRecoForm("iterative"; recoSize=(8, 8), solver="ADMM", iterations=7, rho=0.2)
+  @test build(form).solverParams.solver == ADMMSpec(; iterations=7, rho=0.2)
+  form.solver = "FISTA"
+  # a penalty parameter is no step size, but the iterations are kept
+  @test ismissing(form.rho) && form.iterations == 7
+  form.rho = 0.5
+  @test build(form).solverParams.solver == FISTASpec(; iterations=7, rho=0.5)
+  # the shorthands for forms
+  form = RecoForm(CTRecoPlan("ossart"), [FormEntry(:iterations, "solverParams.solver.iterations")]; label = "Own")
+  saveForm(joinpath(dir, "ownform.toml"), form, CT())
+  @test "ownform" in getproperty.(CTRecoForms(), :name)
+  @test CTRecoForm("ownform"; iterations = 3).iterations == 3
   # a plan file given by its path
   @test CTRecoPlan(joinpath(dir, "ownfdk.toml")) isa RecoPlan
 end
@@ -65,7 +94,8 @@ end
   @test AbstractImageReconstruction.planversion(OwnCT()) == AbstractImageReconstruction.planversion(CT()) == v"0.1"
   @test occursin("version = \"0.1.0\"", sprint(io -> savePlan(io, CTRecoPlan("fdk"), CT())))
   for window in (:ramp, CTReco.fdk), redundancy in (FullScan(), ParkerWeights()),
-      launch in (nothing, LaunchConfig(), LaunchConfig(; layout=(4,)), LaunchConfig(; layout=(), workgroupsize=64))
+      launch in (nothing, LaunchConfig(), LaunchConfig(; layout=(4,)), LaunchConfig(; layout=(), workgroupsize=64),
+                 LaunchConfig(; forwardprojection=:blocks, backprojection=:rays, buffersize=2^20))
     loaded = roundtrip(CTRecoPlan("fdk"; window, redundancy, launch)).reconstruction
     @test loaded.window === window && loaded.redundancy === redundancy
     @test typeof(loaded.launch) === typeof(launch) && loaded.launch == launch
@@ -76,10 +106,10 @@ end
   penalties = [TV(1e-3), L2(0.1), L1(0.5f0)]
   constraints = [PositiveProjection(), RealProjection()]
   for normalizeReg in (NoNormalization(), MeasurementBasedNormalization(), SystemMatrixBasedNormalization())
-    loaded = roundtrip(CTRecoPlan("iterative"; penalties, constraints, normalizeReg, solver=FISTASpec)).solverParams
+    loaded = roundtrip(CTRecoPlan("iterative"; penalties, constraints, solver=FISTASpec(; normalizeReg))).solverParams
     @test map(typeof, loaded.regParams.penalties) == map(typeof, penalties) && loaded.regParams.penalties == penalties
     @test map(typeof, loaded.regParams.constraints) == map(typeof, constraints)
-    @test loaded.normalizeReg === normalizeReg && loaded.solver === FISTASpec
+    @test build(loaded.solver) == FISTASpec(; normalizeReg)
   end
 end
 
@@ -107,6 +137,18 @@ end
   # an air scan at half the exposure
   data = CTScan(intensities, g; kind=Intensities(), flatfield=fill(510.0, 24, 1), darkfield=dark)
   @test parent(reconstruct("fbp", data; grid..., flat=FlatField(; scale=2.0))) ≈ reference
+  # both fields of a calibration measurement, a type with only these functions
+  struct Calibration <: AbstractCTData
+    dark::Matrix{Float64}
+    flat::Union{Matrix{Float64},Nothing}
+  end
+  CTReco.darkfield(c::Calibration) = c.dark
+  CTReco.flatfield(c::Calibration) = c.flat
+  data = CTScan(intensities, g; kind=Intensities())
+  scan = Calibration(dark, fill(1010.0, 24, 1))
+  @test parent(reconstruct("fbp", data; grid..., darkScan=scan, flatScan=scan)) ≈ reference
+  @test_throws DimensionMismatch reconstruct("fbp", data; grid..., darkScan=Calibration(dark[1:3, :], nothing), flatScan=scan)
+  @test_throws "no flat field" reconstruct("fbp", data; grid..., flatScan=Calibration(dark, nothing))
   # a constant flat field instead of the data's; without either, an error
   data = CTScan(1000 .* exp.(-y), g; kind=Intensities())
   @test parent(reconstruct("fbp", data; grid..., flat=ConstantFlatField(1000.0))) ≈ reference

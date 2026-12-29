@@ -44,13 +44,17 @@ nothing #hide
 # - `"sart"` with 10 passes and a positivity constraint;
 # - `"iterative"` with 200 iterations of FISTA, a positivity constraint and the total variation
 #   penalty `TV(λ)`, which adds `λ` times the sum of the jumps between neighboring pixels.
+#
+# CGNR and FISTA are solvers. `"iterative"` takes the solver as a setting, by default CGNR. `"sart"`
+# updates the image after every view. [Reconstruction as an Inverse Problem](@ref) explains the
+# problem that they solve and describes the solvers.
 
 x_complete = reconstruct("fbp", complete; grid...)
 x_fbp = reconstruct("fbp", sparse; grid...)
 x_cgnr = reconstruct("iterative", sparse; grid..., iterations=20)
-x_sart = reconstruct("sart", sparse; grid..., iterations=10, constraints=[PositiveProjection()])
-x_tv = reconstruct("iterative", sparse; grid..., solver=FISTASpec, iterations=200, penalties=[TV(0.005)],
-                   constraints=[PositiveProjection()]);
+x_sart = reconstruct("sart", sparse; grid..., iterations=10, enforcePositive=true)
+x_tv = reconstruct("iterative", sparse; grid..., solver="FISTA", iterations=200, penalties=[TV(0.5)],
+                   enforcePositive=true);
 
 # The images are shown in a gray scale from 0 to 0.4. The titles show the relative error and the
 # structural similarity (SSIM) of the image as shown ([Reading the error](@ref)):
@@ -63,13 +67,12 @@ nothing #hide
 # ![Reconstructions of 180 and of 30 views](sparse_views_images.png)
 
 # With 30 views, filtered back projection and plain least squares (CGNR) show streaks outside the
-# object. SART with the positivity constraint and FISTA with total variation show fewer streaks.
+# object. SART with the positivity constraint shows fewer streaks. FISTA with total variation has the
+# lowest error, because the phantom consists of regions with constant values, which this penalty favors.
 # Many images fit the data of 30 views, and the constraints and penalties select among them.
 #
 # The weight `λ` of the penalty balances the fit of the data against the jumps of the image. If it
-# is too small, streaks remain, and if it is too large, small details disappear. The value of `λ`
-# and the number of iterations are not tuned to this example. With noisy data, the best value also
-# depends on the noise. [Reconstruction as an Inverse Problem](@ref) explains the problem that the
-# iterative plans solve.
+# is too small, streaks remain, and if it is too large, small details disappear. The best
+# value depends on the object and on the noise of the data, and is found by comparing several values.
 # [Sparse Views and Limited Angles](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/sparse_views/)
 # of CTOperators.jl also shows scans with a limited arc.

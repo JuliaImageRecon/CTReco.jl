@@ -31,16 +31,18 @@ y = op * x_true;
 
 # ## Running FDK
 #
-# The plan `"fdk"` reconstructs a data object and accepts the keywords below as parameters, for
-# example `reconstruct("fdk", CTScan(y, geometry); recoSize=(64, 64, 48),
-# window=:ramp)`. FDK can also be used
-# without the data interface. `FDK(image, geometry)` ([`FDK`](@ref)) prepares the filter, the FFT
-# plans and the buffers. Applied to line integrals, it returns the image, and it can be reused for
-# further data with the same geometry. `CTReco.fdk(image, geometry, y)` (public, not exported) does
-# both in one call.
+# The plan `"fdk"` reconstructs a data object:
 
-plan = FDK(image, geometry)
-x_fdk = plan * y;
+x = reconstruct("fdk", CTScan(y, geometry); recoSize=(64, 64, 48), spacing=(1, 1, 1));
+
+# FDK can also be used without the data interface. `FDK(image, geometry)` ([`FDK`](@ref)) prepares the
+# filter, the FFT plans and the buffers. Applied to line integrals, it returns the image, and it can be
+# reused for further data with the same geometry. `CTReco.fdk(image, geometry, y)` (public, not
+# exported) does both in one call. This guide uses them in the following, and the plan accepts the same
+# keywords:
+
+fdk = FDK(image, geometry)
+x_fdk = fdk * y;
 
 # The figure shows the axial slice through the middle of the volume and the sagittal slice through
 # the axis (`z` up). The gray scale from 0.95 to 1.05 makes the small contrasts inside the skull
@@ -88,7 +90,7 @@ nothing #hide
 # ## Weighting a short scan
 #
 # A scan of less than a full turn needs [`ParkerWeights`](@ref) as `redundancy`, which weight the
-# lines measured twice. [Short Scans](@ref) shows an example.
+# lines measured twice. In the plan, `redundancy="short"` selects them. [Short Scans](@ref) shows an example.
 #
 # ## Starting an iterative method from FDK
 #

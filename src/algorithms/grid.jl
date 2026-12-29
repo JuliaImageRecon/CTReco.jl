@@ -37,10 +37,15 @@ reconstruct("fdk", data; recoSize=(128, 128, 64), spacing=(0.5, 0.5, 0.5), cente
 @parameter struct ImageGridParameters{N<:Tuple{Vararg{Integer}},F<:Union{Nothing,Tuple{Vararg{Real}}},
                                       D<:Union{Nothing,Tuple{Vararg{Real}}},C<:Union{Nothing,Tuple{Vararg{Real}}},
                                       S<:Union{Nothing,AbstractSpace}} <: AbstractImageGridParameters
+  "The number of voxels per axis: two numbers for a slice, three for a volume."
   recoSize::N
+  "The extent of the image, in the unit of the scan geometry. If not given, the region that the scan measures."
   fov::F = nothing
+  "The voxel size instead of the field of view, in the unit of the scan geometry."
   spacing::D = nothing
+  "The center of the image, in the unit of the scan geometry."
   center::C = nothing
+  "The coordinate space of the image."
   space::S = nothing
 
   @validate begin

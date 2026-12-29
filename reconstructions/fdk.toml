@@ -1,0 +1,201 @@
+modality = "CT"
+syntax = 1
+version = "0.1.0"
+
+[plan]
+_type = "CTReco.AnalyticReconstruction"
+
+    [plan.preprocessing]
+    _type = "CTReco.LineIntegralParameters"
+
+        [plan.preprocessing.dark]
+        _type = "CTReco.DarkField"
+
+        [plan.preprocessing.drift]
+        _type = "CTReco.NoDriftCorrection"
+
+        [plan.preprocessing.flat]
+        _type = "CTReco.FlatField"
+
+    [plan.reconstruction]
+    _type = "CTReco.FDKParameters"
+
+        [plan.reconstruction.grid]
+        _type = "CTReco.ImageGridParameters"
+
+        [plan.reconstruction.redundancy]
+        _type = "CTReco.Analytic.FullScan"
+
+            [plan.reconstruction.redundancy._value]
+
+        [plan.reconstruction.window]
+        _type = "Symbol"
+        _value = "hann"
+
+[form]
+label = "FDK"
+help = "Fast reconstruction of circular cone-beam scans in one pass."
+
+    [[form.entries]]
+    key = "window"
+    target = "reconstruction.window"
+    label = "Filter window"
+    group = "Filter"
+
+        [[form.entries.choices]]
+        name = "none"
+
+            [form.entries.choices.value]
+            _type = "Symbol"
+            _value = "ramp"
+        [[form.entries.choices]]
+        name = "Shepp-Logan"
+
+            [form.entries.choices.value]
+            _type = "Symbol"
+            _value = "shepplogan"
+        [[form.entries.choices]]
+        name = "cosine"
+
+            [form.entries.choices.value]
+            _type = "Symbol"
+            _value = "cosine"
+        [[form.entries.choices]]
+        name = "Hamming"
+
+            [form.entries.choices.value]
+            _type = "Symbol"
+            _value = "hamming"
+        [[form.entries.choices]]
+        name = "Hann"
+    [[form.entries]]
+    key = "cutoff"
+    target = "reconstruction.cutoff"
+    label = "Cutoff frequency"
+    group = "Filter"
+    limits = [0.01, 1]
+    [[form.entries]]
+    key = "redundancy"
+    target = "reconstruction.redundancy"
+    label = "Scan range"
+    group = "Filter"
+
+        [[form.entries.choices]]
+        name = "full"
+        [[form.entries.choices]]
+        name = "short"
+
+            [form.entries.choices.value]
+            _type = "CTReco.Analytic.ParkerWeights"
+
+                [form.entries.choices.value._value]
+    [[form.entries]]
+    key = "recoSize"
+    target = "reconstruction.grid.recoSize"
+    label = "Image size"
+    group = "Image"
+    unit = "voxels"
+    [[form.entries]]
+    key = "fov"
+    target = "reconstruction.grid.fov"
+    label = "Field of view"
+    group = "Image"
+    [[form.entries]]
+    key = "spacing"
+    target = "reconstruction.grid.spacing"
+    label = "Voxel size"
+    group = "Image"
+    [[form.entries]]
+    key = "center"
+    target = "reconstruction.grid.center"
+    label = "Center"
+    group = "Image"
+    [[form.entries]]
+    key = "dark"
+    target = "preprocessing.dark"
+    label = "Dark field"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "measured"
+        help = "The dark field of the data or of a separate measurement."
+
+            [[form.entries.choices.entries]]
+            key = "darkScan"
+            target = "scan"
+            label = "Dark field scan"
+        [[form.entries.choices]]
+        name = "constant"
+        help = "One value for all detector cells."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ConstantDarkField"
+
+            [[form.entries.choices.entries]]
+            key = "darkValue"
+            target = "value"
+            label = "Dark value"
+        [[form.entries.choices]]
+        name = "none"
+        help = "No correction."
+
+            [form.entries.choices.value]
+            _type = "CTReco.NoDarkField"
+    [[form.entries]]
+    key = "flat"
+    target = "preprocessing.flat"
+    label = "Flat field"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "measured"
+        help = "The flat field of the data or of a separate measurement."
+
+            [[form.entries.choices.entries]]
+            key = "flatScan"
+            target = "scan"
+            label = "Flat field scan"
+            [[form.entries.choices.entries]]
+            key = "scale"
+            target = "scale"
+            label = "Scale"
+        [[form.entries.choices]]
+        name = "constant"
+        help = "One value for all detector cells."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ConstantFlatField"
+
+            [[form.entries.choices.entries]]
+            key = "flatValue"
+            target = "value"
+            label = "Flat value"
+    [[form.entries]]
+    key = "drift"
+    target = "preprocessing.drift"
+    label = "Drift correction"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "none"
+        help = "No correction."
+        [[form.entries.choices]]
+        name = "reference"
+        help = "Uses detector cells next to the object."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ReferenceCells"
+
+            [[form.entries.choices.entries]]
+            key = "columns"
+            target = "columns"
+            label = "Columns"
+            [[form.entries.choices.entries]]
+            key = "rows"
+            target = "rows"
+            label = "Rows"
+    [[form.entries]]
+    key = "arrayType"
+    target = "reconstruction.arrayType"
+    label = "Device"
+    group = "Computation"

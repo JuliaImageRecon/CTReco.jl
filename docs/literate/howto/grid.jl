@@ -72,8 +72,8 @@ nothing #hide
 
 small = (; recoSize=(48, 48), spacing=(1, 1))
 x_fbp = reconstruct("fbp", data; small...)
-x_small = reconstruct("ossart", data; small..., constraints=[PositiveProjection()])
-x_whole = reconstruct("ossart", data; recoSize=(96, 96), spacing=(1, 1), constraints=[PositiveProjection()]);
+x_small = reconstruct("ossart", data; small..., enforcePositive=true)
+x_whole = reconstruct("ossart", data; recoSize=(96, 96), spacing=(1, 1), enforcePositive=true);
 
 fig = grids_figure([("FBP, 48 mm", x_fbp), ("OS-SART, 48 mm", x_small), ("OS-SART, 96 mm", x_whole)]; #hide
                    colorrange=(0, 0.4), limits=(-48, 48, -48, 48)) #hide
@@ -120,7 +120,7 @@ end #hide
 x = reconstruct("ossart", data_helix; recoSize=(16, 16, 16), spacing=(2, 2, 2), iterations=1)
 rounded(fov_center(geometry(x)))
 
-# A list of rays (`RayList`) has no rotation axis either, and `center` is needed as well.
+# A list of rays (`RayList`) has no default at all and also needs `center`.
 #
 # ## Reusing the choices for several scans
 #

@@ -19,7 +19,8 @@ nothing #hide
 # We use the Shepp-Logan phantom on 128 × 128 pixels of 1 mm and simulate the data on a grid twice
 # as fine. The detector is a single row of 192 cells of 2 mm on an arc 400 mm from the source. The
 # source is 200 mm from the center. All lengths are in mm. The angle between the
-# central ray and the ray to the outermost cell is half the fan angle:
+# central ray and the ray to the outermost cell is half the fan angle. For a slice, `recoSize` and
+# `spacing` have two entries:
 
 grid = (; recoSize=(128, 128), spacing=(1, 1))
 image = GridGeometry(grid.recoSize; grid.spacing, center=(0, 0))
@@ -28,15 +29,15 @@ shepp = shepp_logan(SheppLoganToft(); fovs=(128, 128))
 x_true = Float32.(phantom(axiscoords(image, 1), axiscoords(image, 2), shepp, 2))
 x_fine = Float32.(phantom(axiscoords(fine, 1), axiscoords(fine, 2), shepp, 2))
 dsd, nu, du = 400, 192, 2.0
-fan = (nu - 1) / 2 * du / dsd   # half the fan angle, in radians
-rad2deg(fan)
+halffan = (nu - 1) / 2 * du / dsd   # in radians
+rad2deg(halffan)
 
 # We compare three scans with views 1° apart. They cover a full turn, half a turn plus the fan angle
 # (a short scan) and half a turn:
 
 scan(arc) = circular_cone_beam(; angles=range(0, arc, round(Int, rad2deg(arc)) + 1), dso=200, dsd, nu, nv=1, du,
                                detector=:arc)
-scans = [("full turn", scan(2pi - deg2rad(1))), ("short scan", scan(pi + 2fan)), ("half turn", scan(pi))]
+scans = [("full turn", scan(2pi - deg2rad(1))), ("short scan", scan(pi + 2halffan)), ("half turn", scan(pi))]
 data = [(name, CTScan(JosephProjector(fine, g) * x_fine, g)) for (name, g) in scans];
 
 # The figure shows the scans from above. The gray dots are the source positions of all views. For
@@ -99,7 +100,7 @@ x_short = reconstruct("fdk", data[2][2]; grid..., redundancy=ParkerWeights());
 # twice adds two equations to this fit, and no weights are needed. We reconstruct all three scans
 # with 10 passes of OS-SART with 10 subsets of the views and a positivity constraint:
 
-x_ossart = [reconstruct("ossart", d; grid..., iterations=10, constraints=[PositiveProjection()]) for (_, d) in data];
+x_ossart = [reconstruct("ossart", d; grid..., iterations=10, enforcePositive=true) for (_, d) in data];
 
 # The reconstructions are shown in a gray scale from 0 to 0.4, in which the soft tissue is visible.
 # The titles show the relative error and the structural similarity (SSIM) of the image as shown

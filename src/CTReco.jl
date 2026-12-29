@@ -25,19 +25,19 @@ using KernelAbstractions
 using RelocatableFolders
 using Compat: @compat
 using AbstractImageReconstruction.StructUtils
-using RegularizedLeastSquares: RegularizedLeastSquares, AbstractRegularizationNormalization, NoNormalization,
-  MeasurementBasedNormalization, SystemMatrixBasedNormalization
-using TomographicProblems: solverspec
+using RegularizedLeastSquares: RegularizedLeastSquares, SystemMatrixBasedNormalization
+using TomographicProblems: AbstractLinearSolverSpec, RegLSSpec, AbstractPenalty, AbstractConstraint, PenaltyTerm, ConstraintTerm
 using LinearOperatorCollection: LinearOperatorCollection
 const KA = KernelAbstractions
 
 include("CTData/CTData.jl")
 @reexport using .CTData
+using .CTData: check_field
 include("core/core.jl")
 @reexport using .Analytic
 @reexport using .Iterative
-using .Iterative: jacobian, gradient!, xyzdomain
-using .Analytic: CircularScan, redundancy_weights, redundancy_weight, fdk, circular_scan
+using .Iterative: jacobian, gradient!, xyzdomain, imagegrid
+using .Analytic: CircularScan, redundancy_weights, redundancy_weight, fdk, circular_scan, window_weight
 
 export AbstractCTRecoAlgorithm, AbstractCTRecoParameters, AbstractCTModality, CT
 export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFieldParameters, DarkField,
@@ -46,8 +46,9 @@ export AbstractPreprocessingParameters, LineIntegralParameters, AbstractDarkFiel
 export AbstractImageGridParameters, ImageGridParameters
 export AbstractAnalyticParameters, AnalyticReconstruction, FDKParameters
 export AbstractProjectionParameters, ProjectorParameters, OrderedSubsetsParameters, RegularizationParameters,
+       AbstractPenaltyParameters, AbstractConstraintParameters, ConstraintParameters,
        LeastSquaresSolverParameter, IterativeReconstruction
-export CTRecoPlan
+export CTRecoPlan, CTRecoPlans, CTRecoForm, CTRecoForms
 
 # not exported, but part of the interface: for redundancy weightings of other packages
 @compat public CircularScan, redundancy_weights, redundancy_weight, fdk

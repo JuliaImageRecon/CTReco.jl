@@ -50,7 +50,7 @@ x = reconstruct("ossart", data; grid..., subsets=20, iterations=3);
 passes = 1:10
 counts = (1, 6, 30, 180)
 errors = Dict(s => [relerr(reconstruct("ossart", data; grid..., subsets=s, iterations=n,
-                                       constraints=[PositiveProjection()]), x_true) for n in passes]
+                                       enforcePositive=true), x_true) for n in passes]
               for s in counts)
 fig = Figure(size=(600, 340)) #hide
 ax = Axis(fig[1, 1]; xlabel="passes", ylabel="relative error", yscale=log10) #hide

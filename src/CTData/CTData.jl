@@ -90,7 +90,8 @@ function datakind end
     darkfield(data::AbstractCTData)
 
 The intensities measured without the beam, or `nothing` if `data` has none (the default). An
-array of the size of the detector, `detectorsize(scangeometry(data))`, or of the projections.
+array of the size of the detector, `detectorsize(scangeometry(data))`, or of the projections. A type for calibration
+measurements needs only this function and [`flatfield`](@ref), see [`DarkField`](@ref CTReco.DarkField).
 """
 darkfield(::AbstractCTData) = nothing
 

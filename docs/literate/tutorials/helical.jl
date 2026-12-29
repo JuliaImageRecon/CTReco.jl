@@ -68,7 +68,7 @@ x_fdk = reconstruct("fdk", data_circle; grid...);
 # along any path. We use 5 passes of OS-SART, which updates the image from one subset of the views
 # at a time, with 20 subsets and a positivity constraint.
 
-x_helix = reconstruct("ossart", data_helix; grid..., subsets=20, iterations=5, constraints=[PositiveProjection()]);
+x_helix = reconstruct("ossart", data_helix; grid..., subsets=20, iterations=5, enforcePositive=true);
 
 # The figure shows the axial slice through the middle and the sagittal slice through the axis, in a
 # gray scale from 0.95 to 1.05. The titles show the relative error of the whole volume and the

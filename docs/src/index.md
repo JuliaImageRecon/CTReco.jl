@@ -27,7 +27,7 @@ image = GridGeometry((48, 48, 32); center=(0, 0, 0))   # voxels of 1 mm
 
 # the line integrals of a ball of radius 10 at the center, measured by the forward projection
 ball = [x^2 + y^2 + z^2 < 100 ? 0.02f0 : 0.0f0 for x in axiscoords(image, 1), y in axiscoords(image, 2), z in axiscoords(image, 3)]
-y = VoxelDrivenProjector(image, geometry) * ball
+y = JosephProjector(image, geometry) * ball
 
 x = reconstruct("fdk", CTScan(y, geometry); recoSize=(48, 48, 32), spacing=(1, 1, 1))
 size(x), maximum(x)
@@ -40,7 +40,8 @@ size(x), maximum(x)
   the common windows of the ramp filter, Parker weights for short scans, and custom windows and
   weights.
 - **Iterative reconstruction**: least squares with penalties such as total variation and constraints
-  such as positivity, solved with SIRT, SART, OS-SART, CGNR, FISTA, ADMM and other solvers. The
+  such as positivity, solved with SIRT, SART, OS-SART, CGNR, FISTA, ADMM and
+  [other solvers](@ref "Reconstruction as an Inverse Problem"). The
   iterative methods work for any scan geometry, including helical scans and tomosynthesis, and for
   scans with few views.
 - **Preprocessing**: conversion of raw intensities to line integrals, with exchangeable corrections
@@ -55,15 +56,15 @@ size(x), maximum(x)
 ## Where to Go Next
 
 - [Getting Started](@ref) reconstructs a phantom step by step.
-- Each tutorial reconstructs one kind of data and compares several reconstructions. There are
-  tutorials for a [circular cone beam](@ref "Circular Cone Beam"),
+- Each tutorial reconstructs one kind of data and compares several reconstructions. They can be read
+  in order, and each also works alone. There are tutorials for a [circular cone beam](@ref "Circular Cone Beam"),
   [short scans](@ref "Short Scans"), [helical scans](@ref "Helical Scans"),
   [sparse views](@ref "Sparse Views") and [raw intensities](@ref "From Raw Intensities").
 - The how-to guides show how to solve single tasks:
   - [create data](@ref "Create Data from Arrays") or
     [implement the data interface](@ref "Implement the Data Interface"), and
     [correct the raw data](@ref "Correct Dark Field, Flat Field and Drift");
-  - [configure reconstructions with plans](@ref "Configure a Reconstruction with Plans"),
+  - [configure and store reconstructions](@ref "Configure a Reconstruction"),
     [choose the image grid](@ref "Choose the Image Grid"),
     [reconstruct with FDK](@ref "Reconstruct with FDK"),
     [use ordered subsets](@ref "Use Ordered Subsets"),
@@ -72,10 +73,13 @@ size(x), maximum(x)
     [run on a GPU](@ref "Run a Reconstruction on the GPU") and
     [configure the kernel launch](@ref "Configure the Kernel Launch");
   - add custom [parameters](@ref "Add Parameters of Your Own"), a custom
+    [solver](@ref "Add a Solver"), a custom
     [reconstruction algorithm](@ref "Add a Reconstruction Algorithm") or custom
     [FDK windows and weights](@ref "Write FDK Windows and Weights").
 - The explanation pages describe the [architecture](@ref "Package Architecture"),
   [what a CT scanner measures](@ref "What a CT Scanner Measures"), the
+  [parameters of a scan](@ref "Parameters of a Scan") and its
+  [coordinates](@ref "Coordinates and Conventions"), the
   [average over a detector cell](@ref "Averaging over a Detector Cell"), the
   [image grid and its space](@ref "Image Grid and Coordinate Spaces"), when to reconstruct
   [analytically or iteratively](@ref "Analytic or Iterative?"),
@@ -85,10 +89,7 @@ size(x), maximum(x)
   [data interface](reference/data.md), the [plans](reference/plans.md), [FDK](reference/fdk.md) and
   the [iterative problem](reference/iterative.md).
 - The documentation of [CTOperators.jl](https://JuliaImageRecon.github.io/CTOperators.jl/dev/)
-  describes the projectors and how scans are defined, for example the
-  [parameters of a scan](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/scan_parameters/)
-  and its
-  [conventions](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/explanation/conventions/).
+  describes the projectors and further functions for the geometry of a scan.
 
 ## Package
 

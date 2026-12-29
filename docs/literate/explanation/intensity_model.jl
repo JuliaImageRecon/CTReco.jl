@@ -92,8 +92,8 @@ variance(i) = sum(abs2, P[i, 1, 1, :] .- p_linear[i]) / 32
   approximation=round(p_linear[i] - variance(i) / 2; digits=4)) for i in 3:8]
 
 # Inside the disk the line integrals change little across a cell, and the models differ in the third
-# or fourth digit. The edge of the disk crosses cell 4: some of its rays miss the disk, others pass
-# through it, and the intensity model is 0.17 lower than the linear one. A reconstruction from such
+# or fourth digit. Cell 4 lies just inside the edge of the disk, where the line integral rises from
+# 0.3 to 2.4 across the cell, and the intensity model is 0.17 lower than the linear one. A reconstruction from such
 # data with the linear model puts the difference into the image.
 #
 # De Man et al. (1999) simulate the detector cells this way: they sample them finely and take the

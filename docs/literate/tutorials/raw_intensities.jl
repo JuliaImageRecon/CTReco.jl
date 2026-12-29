@@ -64,8 +64,8 @@ nothing #hide
 #
 # [`LineIntegralParameters`](@ref) turn intensities into line integrals, `-log((I - D) / (F - D))`.
 # They have three exchangeable parts: the offset `D` (`dark`), the intensity without the object
-# and without the offset, `F - D` (`flat`) and the drift of the tube (`drift`). These parts are parameters of every plan. We
-# compare four reconstructions with filtered back projection, which use the following corrections:
+# and without the offset, `F - D` (`flat`) and the drift of the tube (`drift`). These parts are parameters of every
+# plan, and `dark` and `flat` set how the fields in the data are used. We compare four reconstructions with filtered back projection, which use the following corrections:
 #
 # 1. no offset and the same intensity `I0` for every cell, as if the detector were ideal;
 # 2. the dark field of the data as the offset, and still `I0` for every cell;

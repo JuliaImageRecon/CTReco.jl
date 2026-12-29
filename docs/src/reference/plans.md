@@ -15,7 +15,8 @@ modality [`CT`](@ref).
 `"fdk"` and `"fbp"` are the same plan. The method is called FDK for cone beams and filtered back
 projection (FBP) for parallel beams. `"iterative"` contains the steps with their defaults. `"sirt"`,
 `"sart"` and `"ossart"` select the solver OS-SART with one subset, one subset per view and 10
-subsets, respectively. The parameters of all steps can be set by name as keywords.
+subsets, respectively. The parameters of all steps can be set by name as keywords. Each plan file also contains a form
+with the most common settings, see [`CTRecoForm`](@ref). [Analytic or Iterative?](@ref) helps to choose a plan.
 The steps `FDKParameters` and `ProjectorParameters` contain the image grid, [`ImageGridParameters`](@ref).
 
 ```@autodocs

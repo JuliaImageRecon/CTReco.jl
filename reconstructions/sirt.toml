@@ -1,0 +1,216 @@
+modality = "CT"
+syntax = 1
+version = "0.1.0"
+
+[plan]
+_type = "CTReco.IterativeReconstruction"
+
+    [plan.preprocessing]
+    _type = "CTReco.LineIntegralParameters"
+
+        [plan.preprocessing.dark]
+        _type = "CTReco.DarkField"
+
+        [plan.preprocessing.drift]
+        _type = "CTReco.NoDriftCorrection"
+
+        [plan.preprocessing.flat]
+        _type = "CTReco.FlatField"
+
+    [plan.projection]
+    _type = "CTReco.OrderedSubsetsParameters"
+    subsets = 1
+
+        [plan.projection.projection]
+        _type = "CTReco.ProjectorParameters"
+        projector = "CTOperators.JosephProjector"
+
+            [plan.projection.projection.grid]
+            _type = "CTReco.ImageGridParameters"
+
+    [plan.solverParams]
+    _type = "CTReco.LeastSquaresSolverParameter"
+
+        [plan.solverParams.regParams]
+        _type = "CTReco.RegularizationParameters"
+
+            [plan.solverParams.regParams.constraints]
+            _type = "CTReco.ConstraintParameters"
+
+        [plan.solverParams.solver]
+        _type = "TomographicProblems.RegLS.OSSARTSpec"
+        iterations = 50
+
+            [plan.solverParams.solver.normalizeReg]
+            _type = "RegularizedLeastSquares.NoNormalization"
+
+                [plan.solverParams.solver.normalizeReg._value]
+
+[form]
+label = "SIRT"
+help = "Iterative reconstruction that uses all views in each step, slow with little noise."
+
+    [[form.entries]]
+    key = "iterations"
+    target = "solverParams.solver.iterations"
+    label = "Iterations"
+    group = "Solver"
+    limits = [1, 1000]
+    [[form.entries]]
+    key = "relaxation"
+    target = "solverParams.solver.relaxation"
+    label = "Relaxation"
+    group = "Solver"
+    limits = [0.01, 1.99]
+    [[form.entries]]
+    key = "normalizeReg"
+    target = "solverParams.solver.normalizeReg"
+    label = "Penalty scaling"
+    group = "Advanced solver options"
+
+        [[form.entries.choices]]
+        name = "none"
+        [[form.entries.choices]]
+        name = "measurement"
+
+            [form.entries.choices.value]
+            _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                [form.entries.choices.value._value]
+    [[form.entries]]
+    key = "penalties"
+    target = "solverParams.regParams.penalties"
+    label = "Penalties"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforcePositive"
+    target = "solverParams.regParams.constraints.enforcePositive"
+    label = "Positive values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "recoSize"
+    target = "projection.projection.grid.recoSize"
+    label = "Image size"
+    group = "Image"
+    unit = "voxels"
+    [[form.entries]]
+    key = "fov"
+    target = "projection.projection.grid.fov"
+    label = "Field of view"
+    group = "Image"
+    [[form.entries]]
+    key = "spacing"
+    target = "projection.projection.grid.spacing"
+    label = "Voxel size"
+    group = "Image"
+    [[form.entries]]
+    key = "center"
+    target = "projection.projection.grid.center"
+    label = "Center"
+    group = "Image"
+    [[form.entries]]
+    key = "dark"
+    target = "preprocessing.dark"
+    label = "Dark field"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "measured"
+        help = "The dark field of the data or of a separate measurement."
+
+            [[form.entries.choices.entries]]
+            key = "darkScan"
+            target = "scan"
+            label = "Dark field scan"
+        [[form.entries.choices]]
+        name = "constant"
+        help = "One value for all detector cells."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ConstantDarkField"
+
+            [[form.entries.choices.entries]]
+            key = "darkValue"
+            target = "value"
+            label = "Dark value"
+        [[form.entries.choices]]
+        name = "none"
+        help = "No correction."
+
+            [form.entries.choices.value]
+            _type = "CTReco.NoDarkField"
+    [[form.entries]]
+    key = "flat"
+    target = "preprocessing.flat"
+    label = "Flat field"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "measured"
+        help = "The flat field of the data or of a separate measurement."
+
+            [[form.entries.choices.entries]]
+            key = "flatScan"
+            target = "scan"
+            label = "Flat field scan"
+            [[form.entries.choices.entries]]
+            key = "scale"
+            target = "scale"
+            label = "Scale"
+        [[form.entries.choices]]
+        name = "constant"
+        help = "One value for all detector cells."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ConstantFlatField"
+
+            [[form.entries.choices.entries]]
+            key = "flatValue"
+            target = "value"
+            label = "Flat value"
+    [[form.entries]]
+    key = "drift"
+    target = "preprocessing.drift"
+    label = "Drift correction"
+    group = "Preprocessing"
+
+        [[form.entries.choices]]
+        name = "none"
+        help = "No correction."
+        [[form.entries.choices]]
+        name = "reference"
+        help = "Uses detector cells next to the object."
+
+            [form.entries.choices.value]
+            _type = "CTReco.ReferenceCells"
+
+            [[form.entries.choices.entries]]
+            key = "columns"
+            target = "columns"
+            label = "Columns"
+            [[form.entries.choices.entries]]
+            key = "rows"
+            target = "rows"
+            label = "Rows"
+    [[form.entries]]
+    key = "projector"
+    target = "projection.projection.projector"
+    label = "Projector"
+    group = "Computation"
+
+        [[form.entries.choices]]
+        name = "Joseph"
+        [[form.entries.choices]]
+        name = "Siddon"
+        value = "CTOperators.SiddonProjector"
+        [[form.entries.choices]]
+        name = "distance"
+        value = "CTOperators.DistanceDrivenProjector"
+        [[form.entries.choices]]
+        name = "voxel"
+        value = "CTOperators.VoxelDrivenProjector"
+    [[form.entries]]
+    key = "arrayType"
+    target = "projection.projection.arrayType"
+    label = "Device"
+    group = "Computation"

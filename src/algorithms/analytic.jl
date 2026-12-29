@@ -49,12 +49,23 @@ algorithm and used again for data of the same scan geometry and element type.
 @parameter struct FDKParameters{G<:AbstractImageGridParameters,M,R<:AbstractRedundancy,W,AT,L} <:
                   AbstractAnalyticParameters
   grid::G
+  "The voxels to reconstruct, all if not given."
   imagemask::M = nothing
+  "The weights of the rays that are measured twice."
   redundancy::R = FullScan()
+  "The window of the ramp filter, which lowers noise and sharpness."
   window::W = :hann
+  "The highest frequency that is kept, as a fraction of the highest one in the data."
   cutoff::Float64 = 1.0
+  "The array type of the device, such as `CuArray` for an NVIDIA GPU."
   arrayType::Type{AT} = Array
+  "The launch of the kernels, a `LaunchConfig`."
   launch::L = nothing
+
+  @validate begin
+    window isa Symbol && window_weight(window, 0.0) # throws for an unknown name
+    @assert 0 < cutoff <= 1 "cutoff must lie in (0, 1], a fraction of the Nyquist frequency"
+  end
 end
 
 function (params::FDKParameters)(algo::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData)

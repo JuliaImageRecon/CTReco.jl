@@ -20,8 +20,8 @@ abstract type AbstractCTRecoParameters <: AbstractImageReconstructionParameters 
     AbstractCTModality <: AbstractModality
 
 Supertype of the modalities of CT (AbstractImageReconstruction.jl). CTReco saves and loads the values of plan files
-for all of them. A package with plans and algorithms of its own defines its own modality,
-`struct MyCT <: AbstractCTModality end`, with its own registry.
+for all of them. A package adds its plans and types to [`CT`](@ref), or defines its own modality,
+`struct MyCT <: AbstractCTModality end`, if its plans should have a registry of their own.
 """
 abstract type AbstractCTModality <: AbstractModality end
 
@@ -32,7 +32,7 @@ The modality of CTReco (AbstractImageReconstruction.jl): its registry holds the 
 by name in `reconstruct(name, data)` and `RecoPlan(CT(), name)`, and the modules whose types plan files
 name. Plan files are saved and loaded with it, `savePlan(file, plan, CT())` and `loadPlan(file, CT())`.
 `addplans!(CT(), folder)` adds a folder of plans of your own, searched first,
-`addmodule!(CT(), module)` a module with parameters of your own, and `plannames(CT())` lists the plans.
+`addmodule!(CT(), module)` a module with parameters of your own, and [`CTRecoPlans`](@ref) lists the plans.
 """
 struct CT <: AbstractCTModality end
 

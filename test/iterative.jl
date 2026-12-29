@@ -21,10 +21,10 @@ end
     @test relerror(x) < fbp / 2
   end
   @test build(CTRecoPlan("sart"; grid...)).projection.subsets === :views
-  @test build(CTRecoPlan("ossart"; grid...)).solverParams.solver === OSSARTSpec
+  @test build(CTRecoPlan("ossart"; grid...)).solverParams.solver == OSSARTSpec(; iterations=10)
   # parameters by name: the projector, the subsets, the solver, its options and the penalties
   @test relerror(reconstruct("ossart", data; grid..., subsets=6, iterations=20, projector=SiddonProjector)) < 0.1
-  x = reconstruct("iterative", data; grid..., solver=FISTASpec, iterations=100, penalties=[TV(1e-3)],
+  x = reconstruct("iterative", data; grid..., solver="FISTA", iterations=100, penalties=[TV(1e-3)],
                   constraints=[PositiveProjection()])
   @test relerror(x) < 0.02   # measured 0.0097
   # the element type of the data
@@ -70,12 +70,31 @@ end
   @test subsets isa OrderedSubsets && length(subsets.views) == 4
   @test_throws ArgumentError projection(algo, CTScan(y, g; kind=Intensities()))
   # the solver, its options and the penalties
-  solver = LeastSquaresSolverParameter(; solver=FISTASpec, iterations=7, relaxation=0.5,
+  solver = LeastSquaresSolverParameter(; solver=FISTASpec(; iterations=7),
                                   regParams=RegularizationParameters(; penalties=[TV(0.1)]))
-  spec, penalties, constraints = solver(algo)
-  @test spec == FISTASpec(; iterations=7) && penalties == [TV(0.1)] && isempty(constraints)
-  @test first(LeastSquaresSolverParameter(; solver=OSSARTSpec, relaxation=0.5)(algo)) == OSSARTSpec(; relaxation=0.5)
-  @test first(LeastSquaresSolverParameter()(algo)) == CGNRSpec()
+  op = projection(algo, data)
+  spec, penalties, constraints = solver(algo, op)
+  @test spec == FISTASpec(; iterations=7) && penalties == [TV(0.1)] && isempty(constraints(Context(Vector{Float32})))
+  @test first(LeastSquaresSolverParameter()(algo, op)) == CGNRSpec()
+  @test_throws "needs single rows" LeastSquaresSolverParameter(; solver=KaczmarzSpec())(algo, op)
+  normalizeReg = CTReco.RegularizedLeastSquares.SystemMatrixBasedNormalization()
+  @test_throws "needs single rows" LeastSquaresSolverParameter(; solver=FISTASpec(; normalizeReg))(algo, op)
+  # penalties built for the image and the storage of the problem
+  @parameter struct WeightedL1 <: AbstractPenaltyParameters
+    lambda::Float64 = 0.1
+  end
+  function (params::WeightedL1)(::Type{<:CTReco.AbstractCTRecoAlgorithm}, image::GridGeometry, ctx::Context)
+    [Transformed(ones(eltype(ctx), 1, prod(size(image))), L1(params.lambda))]
+  end
+  kwargs = (; grid..., solver=ADMMSpec(; iterations=3))
+  penalties = [Transformed(ones(eltype(y), 1, prod(grid.recoSize)), L1(0.2))]
+  @test reconstruct("iterative", data; kwargs..., penalties=WeightedL1(), lambda=0.2) ==
+        reconstruct("iterative", data; kwargs..., penalties)
+  # the usual constraint by its option or as a list
+  constrained(; kwargs...) = reconstruct("sirt", data; grid..., iterations=3, kwargs...)
+  @test constrained(; enforcePositive=true) == constrained(; constraints=[PositiveProjection()])
+  @test_throws "must be a list" CTRecoForm("iterative"; penalties=TV(0.1))
+  @test_throws "TV(...)]?" CTRecoForm("iterative"; penalties=[TV])
 end
 
 @testitem "Iterative: detector sampling" tags = [:iterative] setup = [Blocks] begin

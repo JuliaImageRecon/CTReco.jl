@@ -13,7 +13,7 @@ of CTOperators.jl explains this in detail. The measured line integrals `y` satis
 noise and the errors of the model. The iterative plans solve
 
 ```math
-\min_{x \in C} \; \frac{1}{2} \lVert A x - y \rVert_2^2 + \sum_k R_k(x),
+\min_{x \in C} \; \frac{1}{2} \lVert A x - y \rVert_2^2 + \sum_k R_k(x).
 ```
 
 The first term measures how well the image fits the data. The penalties ``R_k`` favor images with
@@ -41,12 +41,13 @@ parameters:
   ([What a CT Scanner Measures](@ref)).
 - **the penalties** ``R_k``: `penalties` is a list of terms of TomographicProblems.jl. Examples are `L2(λ)`,
   which favors small values (Tikhonov regularization), `TV(λ)`, which favors images with few jumps
-  (total variation), and `L1(λ)`. `normalizeReg` scales their weights by the size of the data.
-- **the constraints** ``C``: `constraints` is a list of constraints, for example
-  `PositiveProjection()`.
-- **the solver**: `solver` is a solver of TomographicProblems.jl such as `CGNRSpec`, `OSSARTSpec` or
-  `FISTASpec`. `iterations` sets the number of iterations, and further options are described in
-  [`LeastSquaresSolverParameter`](@ref).
+  (total variation), and `L1(λ)`. `normalizeReg=MeasurementBasedNormalization()` scales
+  their weights by the size of the data.
+- **the constraints** ``C``: `enforcePositive=true` allows no negative values. `constraints` takes a list of other
+  constraints, for example `[Projection(f)]`.
+- **the solver**: `solver` is a solver of TomographicProblems.jl with its options, such as `CGNRSpec()` or
+  `FISTASpec(iterations=50)`, or its name in `reconstruct` and in the form, `"CGNR"` or `"FISTA"`. [Add a Solver](@ref) shows how to use another
+  one.
 
 ## Choosing a solver
 
@@ -63,7 +64,7 @@ The solvers come from [RegularizedLeastSquares.jl](https://github.com/JuliaImage
   problem above. The plans `"sirt"`, `"sart"` and `"ossart"` use this solver.
 - **FISTA** and related proximal gradient methods (POGM, OptISTA) alternate a gradient step for the
   data term with the proximal map of the penalty, a step that moves the image toward smaller values
-  of the penalty. They support penalties such as `TV(λ)` and `L1(λ)`, and constraints.
+  of the penalty. They support one penalty, such as `TV(λ)` or `L1(λ)`, and constraints.
 - **ADMM** and **Split Bregman** split the problem into a least-squares part, which is solved with
   the conjugate gradient method (CG), and a part for the penalties. They support several penalties
   at once.

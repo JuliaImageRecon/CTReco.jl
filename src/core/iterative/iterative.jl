@@ -5,7 +5,7 @@ The least-squares problem of CT for TomographicProblems.jl: [`CTProblem`](@ref) 
 CTOperators.jl and line integrals, [`OrderedSubsets`](@ref) splits the operator into subsets of the
 views, and `solve` of TomographicProblems solves the problem. [`IntensityModel`](@ref) is the nonlinear model of
 detector cells that average intensities, with its derivatives. The module does not use AbstractImageReconstruction; the
-reconstruction step `IterativeParameters` wraps it. CTReco exports its names.
+reconstruction steps `ProjectorParameters` and `LeastSquaresSolverParameter` wrap it. CTReco exports its names.
 """
 module Iterative
 

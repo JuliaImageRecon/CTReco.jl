@@ -1,4 +1,5 @@
 [deps]
+CTOperators = "99c336b8-d208-42d5-a173-9011a20607ec"
 CTReco = "d94f74ea-80c2-4f73-9daf-a600daa04581"
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
@@ -11,6 +12,7 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
 
 [sources]
+CTOperators = {path = "../../CTOperators"}
 CTReco = {path = ".."}
 
 [compat]

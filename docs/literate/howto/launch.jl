@@ -13,8 +13,8 @@ data = CTScan(rand(Float32, datasize(geometry)), geometry);
 
 # ## Setting the launch
 #
-# Every plan has the parameter `launch`, which takes a `LaunchConfig` of CTOperators.jl with two
-# optional settings:
+# Every plan has the parameter `launch`, which takes a `LaunchConfig` of CTOperators.jl. Two of its
+# settings distribute the work:
 #
 # - `layout` is the part of the work that stays together. Its meaning depends on the projector.
 # - `workgroupsize` is the number of threads in a workgroup, a group of threads that run together
@@ -38,7 +38,21 @@ x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch=Laun
 # workgroups of this size. With `projector=VoxelDrivenProjector`, the iterative plans take the
 # layout `(R,)`. A layout that does not fit the projector throws an error.
 #
-# ## Comparing settings
+# ## Measuring the fastest setting
+#
+# `CTOperators.tune` times a few settings for a projector, an image and a scan, and returns the fastest.
+# Besides the layout, a `LaunchConfig` sets how the ray-driven projectors project forward and back, and how much
+# memory they use for it on a GPU:
+
+image = GridGeometry((48, 48, 24); center=(0, 0, 0))
+launch = CTOperators.tune(JosephProjector, image, geometry; eltype=Float32)
+x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch);
+
+# The result belongs to this type of projector, so it is measured again for FDK, with
+# `VoxelDrivenProjector`. For a GPU, add its array type, for example `storage=CuArray`. The keyword
+# `maxbuffer` limits the memory in bytes.
+#
+# ## Comparing settings by hand
 #
 # The launch changes the computing time, but not the image apart from rounding. To choose a
 # setting, time the reconstruction with each candidate. The first call compiles the code and is not

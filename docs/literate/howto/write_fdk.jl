@@ -49,10 +49,10 @@ ax2 = Axis(fig[1, 2]; xlabel="x (mm)", ylabel="value") #hide
 lines!(ax2, collect(axiscoords(image, 1)), x_true[:, 33, 25]; color=:black, label="phantom") #hide
 for (i, (name, w, x)) in enumerate(windows) #hide
   lines!(ax, f, w; color=colors[i], label=name) #hide
-  lines!(ax2, collect(axiscoords(image, 1)), x[:, 33, 25]; color=colors[i], label=name) #hide
+  lines!(ax2, collect(axiscoords(image, 1)), x[:, 33, 25]; color=colors[i]) #hide
 end #hide
 axislegend(ax) #hide
-axislegend(ax2; position=:lt) #hide
+axislegend(ax2; position=:rt) #hide
 xlims!(ax2, -32, -12) #hide
 save("write_fdk_windows.png", fig) #hide
 nothing #hide
@@ -62,6 +62,12 @@ nothing #hide
 
 [(window=name, error=relative_error(x)) for (name, x) in (("Hann", x_hann), ("Gaussian, width 0.5", x_gauss), ("1 - f", x_linear))]
 
+# The plans take the window as well:
+
+x = reconstruct("fdk", CTScan(y, geometry); recoSize=(64, 64, 48), spacing=(1, 1, 1), window=GaussianWindow(0.5));
+
+# A plan with a function without a name, such as `f -> 1 - f`, cannot be saved to a file.
+#
 # ## Passing weights as arrays
 #
 # [`ArrayRedundancy`](@ref) uses weights given as two arrays. The first contains one weight per data
@@ -92,6 +98,9 @@ x_sinograms = CTReco.fdk(image, sinograms_scan, y_sinograms; redundancy)
 #   of each view.
 # - [`redundancy_weight`](@ref CTReco.redundancy_weight)`(weight, geometry, iu, iv, k)` runs in the
 #   kernel for every data element.
+#
+# Over all measurements of a line, the products of both weights, divided by the angle step of the view, must
+# sum to 1.
 #
 # The kernel is the function that runs on the device, so the object must be usable there. If it
 # contains arrays, it needs an `Adapt.adapt_structure` method, so that `adapt(storage, weight)` can
@@ -203,6 +212,8 @@ function compare(name, r)
 end
 [compare("Parker", ParkerWeights()), compare("Wesarg, q = 0.1", WesargWeights(0.1))]
 
+# In this example, Wesarg's weights lower the noise only slightly.
+#
 # References:
 #
 # - S. Wesarg, M. Ebert, T. Bortfeld, "Parker weights revisited", Med. Phys. 29(3), 372–378, 2002.

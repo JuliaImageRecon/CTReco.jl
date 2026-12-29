@@ -37,14 +37,13 @@ typeof(parent(x))
 #
 # ## Moving penalties to the device
 #
-# Penalties and constraints of TomographicProblems.jl that contain arrays, such as a weighting, need these
-# arrays on the device too. For this purpose, a penalty can be given as a function of the context of
-# the problem, which provides the array type; see `RegularizationParameters` and
-# `TomographicProblem` of TomographicProblems.jl.
+# Penalties and constraints that contain arrays, such as a weighting, need these arrays on the device
+# too. Such penalties are written as parameters that create them with the array type of the
+# reconstruction, see "Building penalties for the image" in [Add Parameters of Your Own](@ref).
 #
 # ## Selecting a GPU
 #
-# The projectors run on the GPU that is active when the reconstruction is built (`device!` of the
+# The projectors run on the GPU that is active when `reconstruct` first runs (`device!` of the
 # GPU package). The memory of the GPU must hold the image, the data, the geometry and the buffers of
 # the solver. For an iterative reconstruction, the buffers are a few copies of the image and of the
 # data. See

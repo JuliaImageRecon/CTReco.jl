@@ -45,7 +45,7 @@ CTReco.CTData.flatfield(s::RawScan) = fill(s.air, s.nu, s.nv)
 path = tempname()
 angles = range(0, 2pi, 91)[1:90]
 write(path, fill(1.0f4, 64, 32, 90))
-scan = RawScan(path, angles, 200, 400, 64, 32, 2.0, 1e4)
+scan = RawScan(path, angles, 200, 400, 64, 32, 2.0, 1e4);
 
 # The scan is passed to the plans like any other data:
 
@@ -71,6 +71,7 @@ maximum(abs, x)
 # the same data can be reconstructed in different ways.
 #
 # The values can be any array, including a memory-mapped one (`Mmap.mmap`) for files larger than the
-# memory. The reconstruction copies them to its device. The geometry can be any
+# memory. The reconstruction copies them to its device. `projections` can be called more than once per
+# reconstruction, so a type for which reading takes long should keep the values. The geometry can be any
 # `AbstractProjectionGeometry` of CTOperators.jl. The types `ConeBeam`, `ArcConeBeam` and
 # `ParallelBeam` describe each view separately and support any trajectory of the source.

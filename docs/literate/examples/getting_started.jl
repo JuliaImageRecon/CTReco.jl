@@ -1,7 +1,8 @@
 # # Getting Started
 #
 # This page reconstructs the 3D Shepp-Logan phantom from a simulated circular cone-beam scan. We
-# define the scan, simulate its data and reconstruct the image with the plan `"fdk"`.
+# define the scan, simulate its data and reconstruct the image with the plan `"fdk"`. A plan is a
+# stored reconstruction with its parameters, which is called by its name.
 
 using CTReco, ImagePhantoms
 using CTReco.Tomograms: axiscoords
@@ -14,9 +15,10 @@ nothing #hide
 #
 # The geometry of a scan describes the positions of the source and the detector in each view, that
 # is, for each measured projection. We use a circular scan with a flat detector and 180 views over
-# one turn. The source is 200 mm from the rotation axis, and the detector is 400 mm from the source.
-# The detector has 112 × 64 cells of 2 mm. All lengths are in mm. The function `circular_cone_beam`
-# comes from CTOperators.jl, whose names CTReco exports:
+# one turn (`angles`, in radians). The source is 200 mm from the rotation axis (`dso`), and the
+# detector is 400 mm from the source (`dsd`). The detector has 112 × 64 cells (`nu`, `nv`) of 2 mm
+# (`du`). All lengths are in mm. The function `circular_cone_beam` comes from CTOperators.jl, whose
+# names CTReco exports. [Parameters of a Scan](@ref) explains the parameters with figures.
 
 geometry = circular_cone_beam(; angles=range(0, 2pi, 181)[1:180], dso=200, dsd=400, nu=112, nv=64, du=2.0)
 
@@ -68,7 +70,9 @@ nothing #hide
 # ![Axial and sagittal slices of the phantom and the FDK reconstruction](getting_started.png)
 
 # The plan has the parameters of its two steps, [`LineIntegralParameters`](@ref) and
-# [`FDKParameters`](@ref). For example, the window of the filter can be changed:
+# [`FDKParameters`](@ref). An example is the window of the filter. The default, the Hann window,
+# reduces noise and blurs edges slightly, and `:ramp` filters without a window
+# ([Reconstruct with FDK](@ref)):
 
 x_ramp = reconstruct("fdk", data; grid..., window=:ramp);
 
@@ -83,10 +87,23 @@ flat = fill(1.0f4, 112, 64)
 x_intensities = reconstruct("fdk", CTScan(intensities, geometry; kind=Intensities(), flatfield=flat); grid...)
 maximum(abs, parent(x_intensities) ./ 0.02f0 .- parent(x))
 
+# ## Finding other reconstructions
+#
+# `"fdk"` is one of several reconstructions. `CTRecoForms` lists them:
+
+CTRecoForms()
+
+# `"fdk"` and `"fbp"` are analytic, they compute the image in one pass. The others are iterative and
+# improve the image step by step. [Analytic or Iterative?](@ref) helps to choose one. `CTRecoForm`
+# shows the most common settings of a reconstruction, which can all be set as keywords of
+# `reconstruct`:
+
+CTRecoForm("fdk")
+
 # ## Next steps
 #
 # - [Circular Cone Beam](@ref) compares FDK with an iterative reconstruction of this scan, and the
 #   other tutorials reconstruct other kinds of scans.
 # - [From Raw Intensities](@ref) corrects measured intensities step by step.
-# - [Configure a Reconstruction with Plans](@ref) describes the plans and their parameters.
+# - [Configure a Reconstruction](@ref) describes the settings, the plans and how to store them.
 # - [Analytic or Iterative?](@ref) explains when to use which kind of reconstruction.
