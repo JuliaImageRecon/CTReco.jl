@@ -40,12 +40,16 @@ AbstractImageReconstruction.jl.
 CTRecoForms() = RecoForms(CT())
 
 """
-    reconstruct(name::AbstractString, data::AbstractCTData; cache=false, kwargs...)
+    reconstruct(name::AbstractString, data::AbstractCTData; cache=true, kwargs...)
 
 Reconstruct `data` with the plan `name` of the modality [`CT`](@ref), with the parameters `kwargs`:
 `reconstruct(CT(), name, data; cache, kwargs...)` of AbstractImageReconstruction.jl. `name` is the name
 of a plan of CTReco such as `"fdk"`, of a plan in a folder added with `addplans!(CT(), folder)`, or the
 path of a plan file.
+
+Later calls with the same name reuse cached results, such as the setting found by [`TunedLaunch`](@ref), as long as what they depend on is the same.
+The results stay in memory: `cache=false` turns this off for a call, `emptycaches!(CT())` frees the memory, and
+`cachesize!(CT(), n)` sets how many plans keep their results, 3 by default.
 
 # Example
 

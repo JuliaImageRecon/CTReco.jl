@@ -29,7 +29,7 @@ The rules of CTOperators.jl for the device and the scan.
 
 The fastest of a few settings, measured by `CTOperators.tune` before the first reconstruction. The result is used again
 for the same scan geometry, image grid, projector, device and element type, by all algorithms built from the same plan
-and, with `cache=true`, by later calls of `reconstruct` with the name of a plan.
+and by later calls of `reconstruct` with the same name.
 """
 @parameter struct TunedLaunch <: AbstractLaunchParameters
   "The most memory in MB (`2^20` bytes) for the buffer of a projector, no limit if not given. FDK uses no buffer."

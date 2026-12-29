@@ -16,10 +16,10 @@ data = CTScan(rand(Float32, datasize(geometry)), geometry);
 # With `"tuned"`, `CTOperators.tune` times a few settings for the scan, the image grid and the device before
 # the first reconstruction, and the fastest one is used:
 
-x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="tuned", cache=true);
+x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="tuned");
 
-# With `cache=true`, later calls use the result again for the same reconstruction, scan geometry, image grid
-# and device. Without it, each call tunes again. Tuning takes longer than a single reconstruction with FDK, so it
+# Later calls use the result again for the same reconstruction, scan geometry, image grid and device. With
+# `cache=false`, a call tunes again. Tuning takes longer than a single reconstruction with FDK, so it
 # pays off for repeated reconstructions. No other program should use the device meanwhile, because it would change
 # the measured times.
 #
@@ -28,8 +28,7 @@ x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="tuned", cache=true);
 # On a GPU, the projectors of the iterative reconstructions can use a buffer, which makes them faster
 # but takes memory. `maxbufferMB` limits the buffer that tuning may choose, in MB:
 
-x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch="tuned", maxbufferMB=64,
-                cache=true);
+x = reconstruct("ossart", data; recoSize=(48, 48, 24), iterations=2, launch="tuned", maxbufferMB=64);
 
 # ## Choosing the settings by hand
 #
@@ -55,7 +54,7 @@ x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="custom", voxels=4);
 
 # ## Keeping a tuned setting
 #
-# With `cache=true`, the result of tuning is kept until Julia is closed. To use it in later sessions, call
+# The result of tuning is kept at most until Julia is closed. To use it in later sessions, call
 # `CTOperators.tune` and store its result in a form. For FDK, it is measured with the
 # `VoxelDrivenProjector`, and the layout contains the number of voxels per thread:
 
