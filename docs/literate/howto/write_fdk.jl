@@ -7,7 +7,6 @@
 # the built-in choices, and [Filtered Back Projection](@ref) explains the filter.
 
 using CTReco, ImagePhantoms, Sinograms, CairoMakie, LinearAlgebra, Random
-using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 
 # We use the phantom and the scan of [Reconstruct with FDK](@ref), that is, the 3D Shepp-Logan
@@ -114,8 +113,7 @@ x_sinograms = CTReco.fdk(image, sinograms_scan, y_sinograms; redundancy)
 # ray with [`cell_ray`](https://JuliaImageRecon.github.io/CTOperators.jl/dev/api/internals/).
 
 using CTReco.Adapt
-using CTReco: CircularScan, redundancy_weights, redundancy_weight
-using CTReco.CTOperators: cell_ray
+using CTReco: CircularScan, redundancy_weights, redundancy_weight, cell_ray
 
 struct WesargWeights <: AbstractRedundancy
   q::Float64

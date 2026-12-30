@@ -8,7 +8,6 @@
 # [What a CT Scanner Measures](@ref) explains the steps.
 
 using CTReco, ImagePhantoms, Random
-using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide

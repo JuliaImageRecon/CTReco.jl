@@ -7,7 +7,6 @@
 # after each pass.
 
 using CTReco, ImagePhantoms
-using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 

@@ -11,7 +11,6 @@
 using CTReco, ImagePhantoms, CairoMakie, LinearAlgebra
 using CTReco.LinearOperatorCollection: normalOperator
 using CTReco.RegularizedLeastSquares: FISTA, solve!
-using CTReco.Tomograms: axiscoords
 
 # ## Simulating the data
 #

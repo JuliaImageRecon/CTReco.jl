@@ -6,7 +6,6 @@
 # so that it can be chosen by its name.
 
 using CTReco, ImagePhantoms
-using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -29,7 +28,7 @@ nothing #hide
 module DescentSolvers
 
 using CTReco, LinearAlgebra
-using CTReco.TomographicProblems: TomographicProblems, AbstractLinearSolverSpec, Subproblem
+using CTReco: AbstractLinearSolverSpec, Subproblem
 export SteepestDescent
 
 @parameter struct SteepestDescent <: AbstractLinearSolverSpec
@@ -48,14 +47,14 @@ struct DescentState{T}
   spec::SteepestDescent
 end
 
-function TomographicProblems.check(problem::TomographicProblem, ::SteepestDescent)
+function CTReco.check(problem::TomographicProblem, ::SteepestDescent)
   isempty(problem.penalties) && isempty(problem.constraints) ||
     throw(ArgumentError("SteepestDescent takes no penalties and no constraints"))
 end
 
-TomographicProblems.init(subproblem::Subproblem, spec::SteepestDescent; ctx) = DescentState(subproblem.term, spec)
+CTReco.init(subproblem::Subproblem, spec::SteepestDescent; ctx) = DescentState(subproblem.term, spec)
 
-function TomographicProblems.solve!(state::DescentState; callbacks=nothing)
+function CTReco.solve!(state::DescentState; callbacks=nothing)
   (; A, b, x0) = state.term
   (; iterations, damping) = state.spec
   x = x0 === nothing ? fill!(similar(b, size(A, 2)), 0) : copy(x0)

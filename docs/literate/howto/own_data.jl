@@ -56,11 +56,11 @@ maximum(abs, x)
 #
 # The geometry of this scanner is given in coordinates of its own, and the images are in the space
 # [`CTScanner`](@ref), the default. If a format gives the positions of the source and the detector in
-# patient coordinates, the type can state this with a method of `Tomograms.space`, and all images of
+# patient coordinates, the type can state this with a method of `space`, and all images of
 # such data are then in this space ([Image Grid and Coordinate Spaces](@ref)):
 #
 # ```julia
-# CTReco.Tomograms.space(::RawScan) = LPS()
+# CTReco.space(::RawScan) = LPS()
 # ```
 #
 # ## Deciding what belongs to the data

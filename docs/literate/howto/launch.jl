@@ -13,7 +13,7 @@ data = CTScan(rand(Float32, datasize(geometry)), geometry);
 
 # ## Tuning for a scan
 #
-# With `"tuned"`, `CTOperators.tune` times a few settings for the scan, the image grid and the device before
+# With `"tuned"`, `CTReco.tune` (from CTOperators.jl) times a few settings for the scan, the image grid and the device before
 # the first reconstruction, and the fastest one is used:
 
 x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="tuned");
@@ -55,11 +55,11 @@ x = reconstruct("fdk", data; recoSize=(48, 48, 24), launch="custom", voxels=4);
 # ## Keeping a tuned setting
 #
 # The result of tuning is kept at most until Julia is closed. To use it in later sessions, call
-# `CTOperators.tune` and store its result in a form. For FDK, it is measured with the
+# `CTReco.tune` and store its result in a form. For FDK, it is measured with the
 # `VoxelDrivenProjector`, and the layout contains the number of voxels per thread:
 
 image = GridGeometry((48, 48, 24); center=(0, 0, 0))
-config = CTOperators.tune(VoxelDrivenProjector, image, geometry)
+config = CTReco.tune(VoxelDrivenProjector, image, geometry)
 form = CTRecoForm("fdk"; recoSize=(48, 48, 24), launch="custom", voxels=only(config.layout))
 file = joinpath(mktempdir(), "fdk_tuned.toml")
 saveForm(file, form, CT())

@@ -8,7 +8,6 @@
 # The two images have different kinds of errors, and the last section shows how to read them.
 
 using CTReco, ImagePhantoms
-using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide

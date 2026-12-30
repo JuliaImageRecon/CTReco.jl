@@ -56,6 +56,13 @@ export CTRecoPlan, CTRecoPlans, CTRecoForm, CTRecoForms
 # not exported: the derivatives of IntensityModel
 @compat public jacobian, gradient!
 
+# functions and types of the packages below that the documentation uses, as `CTReco.tune`: tuning a projector, and the
+# interfaces of algorithms, solvers and FDK weights
+using CTOperators: tune, cell_ray
+using AbstractImageReconstruction: perform
+using TomographicProblems: Subproblem, check, init, solve!
+@compat public tune, cell_ray, perform, AbstractLinearSolverSpec, Subproblem, check, init, solve!
+
 include("algorithms/algorithms.jl")
 
 __init__() = addplans!(CT(), DEFAULT_PLANS_PATH)

@@ -6,7 +6,6 @@
 # integrals, and [Use the Intensity Model](@ref) shows how to reconstruct with the model.
 
 using CTReco, ImagePhantoms, CairoMakie
-using CTReco.Tomograms: axiscoords
 
 # ## Two models
 #

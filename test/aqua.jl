@@ -7,3 +7,12 @@
   undefined = filter(name -> !isdefined(CTReco, name), names(CTReco))
   @test issubset(undefined, [:loadListener, :plan_sweep])
 end
+
+@testitem "Names of the packages below" tags = [:aqua] begin
+  using CTReco: AbstractImageReconstruction, CTOperators, TomographicProblems, Tomograms
+  # loading CTReco is enough: everything exported there is exported here
+  for m in (AbstractImageReconstruction, CTOperators, TomographicProblems, Tomograms)
+    @test all(name -> Base.isexported(CTReco, name), filter(name -> Base.isexported(m, name), names(m)))
+  end
+  @test CTReco.tune === CTOperators.tune
+end

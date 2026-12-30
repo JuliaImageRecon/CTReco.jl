@@ -12,7 +12,6 @@
 # - a plan file, to call it by name.
 
 using CTReco, ImagePhantoms
-using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -46,7 +45,7 @@ export StartedReconstruction
   solverParams::S = LeastSquaresSolverParameter()
 end
 
-function AbstractImageReconstruction.perform(algo::StartedReconstruction, data::AbstractCTData)
+function CTReco.perform(algo::StartedReconstruction, data::AbstractCTData)
   lines = algo.preprocessing(StartedReconstruction, data)
   x0 = algo.start(StartedReconstruction, lines)
   A = algo.projection(StartedReconstruction, lines)

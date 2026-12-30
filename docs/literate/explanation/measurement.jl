@@ -6,7 +6,6 @@
 # measured counts affects the line integrals.
 
 using CTReco, CairoMakie, ImagePhantoms, Random
-using CTReco.Tomograms: axiscoords
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide
 nothing #hide
 

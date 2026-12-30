@@ -5,7 +5,6 @@
 # stored reconstruction with its parameters, which is called by its name.
 
 using CTReco, ImagePhantoms
-using CTReco.Tomograms: axiscoords
 using ImagePhantoms: ellipsoid_parameters
 include(joinpath(pkgdir(CTReco), "docs", "utils", "figures.jl")) #hide
 include(joinpath(pkgdir(CTReco), "docs", "utils", "scans.jl")) #hide

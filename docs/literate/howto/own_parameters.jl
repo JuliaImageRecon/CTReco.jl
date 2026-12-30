@@ -54,7 +54,6 @@ x = reconstruct("fbp", data; recoSize=(32, 32), drift=TubeCurrent(; current, air
 # works on a GPU and in another precision:
 
 using LinearAlgebra
-using CTReco.Tomograms: axiscoords
 
 @parameter struct WithinRadius <: AbstractPenaltyParameters
   "The radius of the object around the origin, in the unit of the scan geometry."
@@ -96,7 +95,7 @@ largest(), largest(; penalties=WithinRadius(; radius=9, lambda=10))
 # | the analytic step (`reconstruction`) | [`AbstractAnalyticParameters`](@ref) | `(params)(algo, data)`, a `Tomogram` |
 # | the penalties (`penalties`) | [`AbstractPenaltyParameters`](@ref) | `(params)(algo, image, ctx)`, a list of penalties |
 # | the constraints (`constraints`) | [`AbstractConstraintParameters`](@ref) | `(params)(algo, image, ctx)`, a list of constraints |
-# | the solver (`solver`) | `TomographicProblems.AbstractLinearSolverSpec` | the interface of a solver, see [Add a Solver](@ref) |
+# | the solver (`solver`) | `CTReco.AbstractLinearSolverSpec` | the interface of a solver, see [Add a Solver](@ref) |
 # | the projector (`projection`) | [`AbstractProjectionParameters`](@ref) | `(params)(algo, data)`, an operator for [`CTProblem`](@ref) |
 #
 # A new redundancy weighting of FDK is a subtype of [`AbstractRedundancy`](@ref) instead, see
