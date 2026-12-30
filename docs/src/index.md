@@ -84,17 +84,11 @@ size(x), maximum(x)
   [analytically or iteratively](@ref "Analytic or Iterative?"),
   [filtered back projection](@ref "Filtered Back Projection") and
   [reconstruction as an inverse problem](@ref "Reconstruction as an Inverse Problem").
-- The reference lists the [parameters](reference/parameters.md) of all plans and documents the
+- The reference describes the settings of all [reconstructions](reference/reconstructions.md) and documents the
   [data interface](reference/data.md), the [plans](reference/plans.md), [FDK](reference/fdk.md) and
   the [iterative problem](reference/iterative.md).
 - The documentation of [CTOperators.jl](https://JuliaImageRecon.github.io/CTOperators.jl/dev/)
   describes the projectors and further functions for the geometry of a scan.
-
-## Package
-
-```@docs
-CTReco
-```
 
 ## Related Packages
 

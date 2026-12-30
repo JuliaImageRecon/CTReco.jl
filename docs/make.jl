@@ -95,7 +95,7 @@ makedocs(;
       "Package Architecture" => "explanation/architecture.md",
     ],
     "Reference" => [
-      "Reconstruction Parameters" => "reference/parameters.md",
+      "Reconstructions" => "reference/reconstructions.md",
       "API" => [
         "Data" => "reference/data.md",
         "Reconstruction Plans" => "reference/plans.md",

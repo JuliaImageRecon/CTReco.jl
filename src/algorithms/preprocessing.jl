@@ -33,7 +33,7 @@ The measured dark field ([`darkfield`](@ref)) as the offset. By default it is th
 has none. `scan` is another [`AbstractCTData`](@ref) with the dark field, such as a separate calibration measurement.
 """
 @parameter struct DarkField{S<:Union{Nothing,AbstractCTData}} <: AbstractDarkFieldParameters
-  "A separate measurement with the dark field, otherwise that of the data."
+  "A separate measurement with the dark field, such as a `CTScan`. If not given, that of the data."
   scan::S = nothing
 end
 function (params::DarkField)(::Type{<:AbstractCTRecoAlgorithm}, data::AbstractCTData, ::Type{T}) where {T}
@@ -94,7 +94,7 @@ their ratio, for example the current-time product (mAs) of the object scan over 
 Data without a flat field need `scan` or [`ConstantFlatField`](@ref).
 """
 @parameter struct FlatField{S<:Union{Nothing,AbstractCTData}} <: AbstractFlatFieldParameters
-  "A separate measurement with the flat field, otherwise that of the data."
+  "A separate measurement with the flat field, such as a `CTScan`. If not given, that of the data."
   scan::S = nothing
   "Corrects a different exposure of the flat field and the scan."
   scale::Float64 = 1.0
@@ -151,9 +151,9 @@ detector: every view is divided by the mean transmitted fraction of its cells in
 `columns` (indices `u`) and `rows` (indices `v`, all rows with `nothing`), which is 1 without drift.
 """
 @parameter struct ReferenceCells{C,R} <: AbstractDriftParameters
-  "The detector columns that no ray through the object reaches."
+  "The detector columns that no ray through the object reaches, such as `1:4`."
   columns::C
-  "The detector rows of these cells, all if not given."
+  "The detector rows of these cells, such as `1:32`. All if not given."
   rows::R = nothing
 end
 function (params::ReferenceCells)(::Type{<:AbstractCTRecoAlgorithm}, ::AbstractCTData, ratio)

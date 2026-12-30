@@ -24,6 +24,11 @@ CTRecoForms()
 
 form = CTRecoForm("fbp")
 
+# [`CTReco.help`](@ref) describes a setting, for example what its choices do, or without a key all settings. The page
+# [Reconstructions](@ref) has this description of all reconstructions:
+
+CTReco.help("fbp", :drift)
+
 # ## Setting values by name
 #
 # `reconstruct(name, data; kwargs...)` takes the settings as keywords. A choice is given by its name:

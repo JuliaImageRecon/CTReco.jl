@@ -176,6 +176,14 @@ end
   @test pre(AnalyticReconstruction, unchanged) === unchanged
 end
 
+@testitem "Plans: help" tags = [:plans] begin
+  text(args...) = sprint(show, MIME"text/plain"(), CTReco.help(args...))
+  for name in ("fbp", "fdk", "iterative", "sirt", "sart", "ossart")
+    @test occursin("recoSize = missing (required)", text(name))
+  end
+  @test occursin("\"ADMM\"", text("iterative", :solver)) && text(CTRecoForm("fdk"), :window) == text("fdk", :window)
+end
+
 @testitem "Plans: launch" tags = [:plans, :gpu] setup = [Backends] begin
   g = circular_cone_beam(; angles=range(0, 2pi, 25)[1:24], dso=60, dsd=100, nu=24, nv=12, du=1.2)
   grid = (; recoSize=(16, 16, 8), spacing=(1, 1, 1), center=(0, 0, 0))

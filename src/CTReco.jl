@@ -1,17 +1,6 @@
-"""
-    CTReco
-
-Reconstruction of computed tomography (CT) data, on the projectors of
-[CTOperators.jl](https://github.com/JuliaImageRecon/CTOperators.jl) and the reconstruction plans of
-[AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
-The input is measured data that implements [`AbstractCTData`](@ref) (module `CTReco.CTData`), the
-output a `Tomogram` of [Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl).
-
-Code layout: `CTData/` (module `CTData`, the input), `core/` (the methods as modules of their own,
-without AbstractImageReconstruction: `Analytic` with FDK, `Iterative` with the least-squares problem
-for [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl) and the intensity model) and
-`algorithms/` (the reconstruction steps and plans that wrap them).
-"""
+# Code layout: `CTData/` (module `CTData`, the input), `core/` (the methods as modules of their own, without
+# AbstractImageReconstruction: `Analytic` with FDK, `Iterative` with the least-squares problem for TomographicProblems and
+# the intensity model) and `algorithms/` (the reconstruction steps and plans that wrap them).
 module CTReco
 
 using Reexport
@@ -53,6 +42,8 @@ export CTRecoPlan, CTRecoPlans, CTRecoForm, CTRecoForms
 
 # not exported, but part of the interface: for redundancy weightings of other packages
 @compat public CircularScan, redundancy_weights, redundancy_weight, fdk
+# not exported: a common name, called as `CTReco.help`
+@compat public help
 # not exported: the derivatives of IntensityModel
 @compat public jacobian, gradient!
 

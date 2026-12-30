@@ -40,6 +40,24 @@ AbstractImageReconstruction.jl.
 CTRecoForms() = RecoForms(CT())
 
 """
+    CTReco.help(name)
+    CTReco.help(name, setting)
+    CTReco.help(form, setting)
+
+A description of all settings of the form `name` with their values, limits and choices, or of one `setting`:
+`help(CT(), name, setting)` of AbstractImageReconstruction.jl. The names are those in [`CTRecoForms`](@ref). A `form` can
+stand for its name.
+
+# Example
+
+```julia
+CTReco.help("iterative", :solver)
+```
+"""
+help(name::AbstractString, setting...) = AbstractImageReconstruction.help(CT(), name, setting...)
+help(form::RecoForm, setting...) = AbstractImageReconstruction.help(form, setting...)
+
+"""
     reconstruct(name::AbstractString, data::AbstractCTData; cache=true, kwargs...)
 
 Reconstruct `data` with the plan `name` of the modality [`CT`](@ref), with the parameters `kwargs`:

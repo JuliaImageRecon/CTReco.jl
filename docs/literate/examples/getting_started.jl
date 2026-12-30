@@ -99,6 +99,8 @@ CTRecoForms()
 
 CTRecoForm("fdk")
 
+# `CTReco.help("fdk")` describes them in more detail, as does the page [Reconstructions](@ref).
+#
 # ## Next steps
 #
 # - [Circular Cone Beam](@ref) compares FDK with an iterative reconstruction of this scan, and the
