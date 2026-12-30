@@ -19,6 +19,10 @@ subsets, respectively. The parameters of all steps can be set by name as keyword
 with the most common settings, see [`CTRecoForm`](@ref). [Analytic or Iterative?](@ref) helps to choose a plan.
 The steps `FDKParameters` and `ProjectorParameters` contain the image grid, [`ImageGridParameters`](@ref).
 
+```@docs
+CTReco
+```
+
 ```@autodocs
 Modules = [CTReco]
 Pages = ["algorithms/algorithms.jl", "algorithms/plans.jl", "algorithms/preprocessing.jl", "algorithms/grid.jl",

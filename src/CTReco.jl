@@ -1,6 +1,14 @@
 # Code layout: `CTData/` (module `CTData`, the input), `core/` (the methods as modules of their own, without
 # AbstractImageReconstruction: `Analytic` with FDK, `Iterative` with the least-squares problem for TomographicProblems and
 # the intensity model) and `algorithms/` (the reconstruction steps and plans that wrap them).
+
+"""
+Reconstruction of computed tomography (CT) data on CPUs and GPUs, analytic and iterative.
+
+[`CTScan`](@ref) holds the data with the geometry of the scan, and [`reconstruct`](@ref) computes the image, for example
+`reconstruct("fdk", data; recoSize=(128, 128, 64))`. [`CTRecoForms`](@ref) lists the reconstructions, and
+[`CTReco.help`](@ref) describes their settings.
+"""
 module CTReco
 
 using Reexport
