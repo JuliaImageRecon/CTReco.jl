@@ -21,14 +21,16 @@ and are called by name:
 ```@example home
 using CTReco
 
-geometry = circular_cone_beam(; angles=range(0, 2pi, 121)[1:120], dso=200, dsd=400, nu=96, nv=64, du=1.0)
+angles = range(0, 2pi, 121)[1:120]
+geometry = circular_cone_beam(; angles, dso=200, dsd=400, nu=96, nv=64, du=1.0)
 image = GridGeometry((48, 48, 32); center=(0, 0, 0))   # voxels of 1 mm
 
-# the line integrals of a ball of radius 10 at the center, measured by the forward projection
-ball = [x^2 + y^2 + z^2 < 100 ? 0.02f0 : 0.0f0 for x in axiscoords(image, 1), y in axiscoords(image, 2), z in axiscoords(image, 3)]
-y = JosephProjector(image, geometry) * ball
+# a ball of radius 10 at the center, and its line integrals
+xs, ys, zs = axiscoords(image, 1), axiscoords(image, 2), axiscoords(image, 3)
+ball = [x^2 + y^2 + z^2 < 100 ? 0.02f0 : 0.0f0 for x in xs, y in ys, z in zs]
+data = CTScan(JosephProjector(image, geometry) * ball, geometry)
 
-x = reconstruct("fdk", CTScan(y, geometry); recoSize=(48, 48, 32), spacing=(1, 1, 1))
+x = reconstruct("fdk", data; recoSize=(48, 48, 32), spacing=(1, 1, 1))
 size(x), maximum(x)
 ```
 

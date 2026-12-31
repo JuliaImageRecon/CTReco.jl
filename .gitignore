@@ -4,3 +4,4 @@
 /docs/src/generated/
 /benchmark/out/
 /benchmark/envs/*/Manifest*.toml
+/docs/node_modules/

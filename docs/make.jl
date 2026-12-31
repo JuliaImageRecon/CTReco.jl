@@ -1,4 +1,4 @@
-using Documenter, Literate, CTReco
+using Documenter, DocumenterVitepress, Literate, CTReco
 # loaded before the pages, which draw with it
 using CairoMakie
 
@@ -40,11 +40,10 @@ makedocs(;
   checkdocs=:public,
   authors="Niklas Hackelberg and contributors",
   repo=Remotes.GitHub("JuliaImageRecon", "CTReco.jl"),
-  format=Documenter.HTML(;
-    prettyurls=get(ENV, "CI", "false") == "true",
-    canonical="https://JuliaImageRecon.github.io/CTReco.jl",
-    edit_link="main",
-    collapselevel=1,
+  format=DocumenterVitepress.MarkdownVitepress(;
+    repo="github.com/JuliaImageRecon/CTReco.jl",
+    devbranch="main",
+    devurl="dev",
   ),
   # Diataxis: tutorials to learn, how-to guides for tasks, explanation for understanding,
   # reference for looking things up
@@ -107,4 +106,9 @@ makedocs(;
   ],
 )
 
-deploydocs(repo="github.com/JuliaImageRecon/CTReco.jl.git", devbranch="main", push_preview=true)
+DocumenterVitepress.deploydocs(;
+  repo="github.com/JuliaImageRecon/CTReco.jl.git",
+  target=joinpath(@__DIR__, "build"),
+  devbranch="main",
+  push_preview=true,
+)

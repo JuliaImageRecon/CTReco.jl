@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 First release of CTReco with
 - analytic reconstruction with FDK and filtered back projection, for parallel, fan and cone beams and short scans
