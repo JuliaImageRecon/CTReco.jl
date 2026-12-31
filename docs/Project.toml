@@ -7,9 +7,11 @@ ImagePhantoms = "71a99df6-f52c-4da1-bd2a-69d6f37f3252"
 ImageQualityIndexes = "2996bd0c-7a13-11e9-2da2-2f5ce47296a9"
 JLArrays = "27aeb0d3-9eb9-45fb-866b-73c2ecf80fcb"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+LinearOperatorCollection = "a4a2c56f-fead-462a-a3ab-85921a5f2575"
 Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
+Wavelets = "29a6e085-ba6d-5f35-a997-948ac2efa89a"
 
 [sources]
 CTOperators = {path = "../../CTOperators"}

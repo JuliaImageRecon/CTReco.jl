@@ -56,6 +56,7 @@ makedocs(;
       "Short Scans" => "generated/tutorials/short_scans.md",
       "Helical Scans" => "generated/tutorials/helical.md",
       "Sparse Views" => "generated/tutorials/sparse_views.md",
+      "Compressed Sensing with Wavelets" => "generated/tutorials/wavelets.md",
       "From Raw Intensities" => "generated/tutorials/raw_intensities.md",
     ],
     "How-To Guides" => [

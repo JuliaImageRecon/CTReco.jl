@@ -58,7 +58,8 @@ size(x), maximum(x)
 - Each tutorial reconstructs one kind of data and compares several reconstructions. They can be read
   in order, and each also works alone. There are tutorials for a [circular cone beam](@ref "Circular Cone Beam"),
   [short scans](@ref "Short Scans"), [helical scans](@ref "Helical Scans"),
-  [sparse views](@ref "Sparse Views") and [raw intensities](@ref "From Raw Intensities").
+  [sparse views](@ref "Sparse Views"), [compressed sensing](@ref "Compressed Sensing with Wavelets") and
+  [raw intensities](@ref "From Raw Intensities").
 - The how-to guides show how to solve single tasks:
   - [create data](@ref "Create Data from Arrays") or
     [implement the data interface](@ref "Implement the Data Interface"), and

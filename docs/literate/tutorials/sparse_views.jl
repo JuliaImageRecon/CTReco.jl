@@ -73,5 +73,6 @@ nothing #hide
 # The weight `λ` of the penalty balances the fit of the data against the jumps of the image. If it
 # is too small, streaks remain, and if it is too large, small details disappear. The best
 # value depends on the object and on the noise of the data, and is found by comparing several values.
+# [Compressed Sensing with Wavelets](@ref) penalizes the coefficients of a transform instead of the jumps.
 # [Sparse Views and Limited Angles](https://JuliaImageRecon.github.io/CTOperators.jl/dev/generated/tutorials/sparse_views/)
 # of CTOperators.jl also shows scans with a limited arc.

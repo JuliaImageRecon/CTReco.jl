@@ -96,6 +96,31 @@ solver = LeastSquaresSolverParameter(; solver=FISTASpec(; iterations=20),
                                      regParams=RegularizationParameters(; penalties=[TV(0.01)]))
 x = reconstruct("iterative", data; recoSize=(48, 48), solverParams=solver);
 
+# ## Creating the algorithm directly
+#
+# Names, forms and plans are optional. An algorithm is a struct with a set of parameters for each step, and all of
+# them have keyword constructors. This is the same reconstruction without a plan:
+
+algo = IterativeReconstruction(;
+  preprocessing=LineIntegralParameters(),
+  projection=ProjectorParameters(; grid=ImageGridParameters(; recoSize=(48, 48))),
+  solverParams=solver)
+reconstruct(algo, data) ≈ x
+
+# The analytic reconstruction `"fbp"` is an [`AnalyticReconstruction`](@ref):
+
+algo = AnalyticReconstruction(; reconstruction=FDKParameters(; grid=ImageGridParameters(; recoSize=(48, 48)), window=:hamming))
+x = reconstruct(algo, data);
+
+# The parameters can also be called on their own, for example to get the line integrals. The projector and the solver
+# work without them as well, on arrays:
+
+lines = LineIntegralParameters()(IterativeReconstruction, data)
+A = JosephProjector(GridGeometry((48, 48); spacing=(1, 1), center=(0, 0)), geometry)
+x = solve(CTProblem(A, projections(lines); penalties=[TV(0.01)]), FISTASpec(; iterations=20));
+
+# [Add a Reconstruction Algorithm](@ref) combines the steps in another order.
+#
 # ## Storing your own reconstruction
 #
 # A reconstruction with other values can be stored under a name of its own. Here we change `"ossart"` to

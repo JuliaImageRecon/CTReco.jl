@@ -47,6 +47,17 @@ function images_figure(images; colorrange, truth=nothing, rows=1, size_per=260, 
   fig
 end
 
+# wavelet coefficients of images, `images` are (title, coefficients) pairs: the absolute values relative to the largest one, on
+# a logarithmic scale
+function coefficients_figure(images; size_per=340)
+  fig = Figure(size=(size_per * length(images) + 90, size_per + 40))
+  for (i, (title, c)) in enumerate(images)
+    heatmap!(image_axis(fig[1, i]; title), log10.(max.(abs.(c) ./ maximum(abs, c), 1f-8)); colormap=:viridis, colorrange=(-4, 0))
+  end
+  Colorbar(fig[1, length(images)+1]; colormap=:viridis, limits=(-4, 0), label="log10 of the relative absolute value")
+  fig
+end
+
 # axial slice `z` (top row) and sagittal slice `x` (bottom row, `z` up) of 3D images, with a colorbar;
 # `truth` as in images_figure
 function slices_figure(images; z, x, colorrange, truth=nothing, size_per=260, colormap=:grays, label="value")
