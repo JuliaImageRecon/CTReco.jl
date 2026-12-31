@@ -87,12 +87,15 @@ end
     [Transformed(ones(eltype(ctx), 1, prod(size(image))), L1(params.lambda))]
   end
   kwargs = (; grid..., solver=ADMMSpec(; iterations=3))
-  penalties = [Transformed(ones(eltype(y), 1, prod(grid.recoSize)), L1(0.2))]
-  @test reconstruct("iterative", data; kwargs..., penalties=WeightedL1(), lambda=0.2) ==
-        reconstruct("iterative", data; kwargs..., penalties)
+  penalties = [Transformed(ones(1, prod(grid.recoSize)), L1(0.2))]
+  # in Float64: with several threads the round-off varies, and in Float32 ADMM amplifies it above the effect of lambda
+  data64 = CTScan(Float64.(y), g)
+  x = reconstruct("iterative", data64; kwargs..., penalties)
+  @test reconstruct("iterative", data64; kwargs..., penalties=WeightedL1(), lambda=0.2) ≈ x rtol=1e-6
+  @test !isapprox(reconstruct("iterative", data64; kwargs..., penalties=WeightedL1()), x; rtol=1e-6)
   # the usual constraint by its option or as a list
   constrained(; kwargs...) = reconstruct("sirt", data; grid..., iterations=3, kwargs...)
-  @test constrained(; enforcePositive=true) == constrained(; constraints=[PositiveProjection()])
+  @test constrained(; enforcePositive=true) ≈ constrained(; constraints=[PositiveProjection()])
   @test_throws "must be a list" CTRecoForm("iterative"; penalties=TV(0.1))
   @test_throws "TV(...)]?" CTRecoForm("iterative"; penalties=[TV])
 end
