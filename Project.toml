@@ -24,13 +24,6 @@ TomographicProblems = "b54b7fca-52f0-4877-80a2-d07011eef603"
 ImageGeoms = "9ee76f2b-840d-4475-b6d6-e485c9297852"
 Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
 
-[sources]
-AbstractImageReconstruction = {path = "../AbstractImageReconstruction"}
-CTOperators = {path = "../CTOperators"}
-RegularizedLeastSquares = {path = "../RegularizedLeastSquares"}
-Tomograms = {path = "../Tomograms.jl"}
-TomographicProblems = {path = "../TomographicProblems.jl"}
-
 [extensions]
 CTRecoImageGeomsExt = "ImageGeoms"
 CTRecoSinogramsExt = "Sinograms"

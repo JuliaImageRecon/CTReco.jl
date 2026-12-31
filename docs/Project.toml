@@ -15,7 +15,6 @@ Sinograms = "02a14def-c6e6-4ab0-b2df-0ab64bc8cdd7"
 Wavelets = "29a6e085-ba6d-5f35-a997-948ac2efa89a"
 
 [sources]
-CTOperators = {path = "../../CTOperators"}
 CTReco = {path = ".."}
 
 [compat]
